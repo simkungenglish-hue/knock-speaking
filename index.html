@@ -227,15 +227,16 @@ const listenDone = d => [0,1,2,3,4,5,6].every(i=>heardOf(d,i)>=3);
 /* ---------- 들어가기 ---------- */
 function joinView(msg){
   $("#app").innerHTML = `<header class="top">${brand("스텔라의 심쿵영어")}</header>
-  <form class="join" id="joinF"><h2>이름과 입장 코드를 써 주세요</h2>
-    <label>이름<input id="jName" autocomplete="off" maxlength="30" required></label>
-    <label>입장 코드<input id="jCode" autocomplete="off" autocapitalize="characters" maxlength="12" required></label>
+  <form class="join" id="joinF"><h2>이름과 비밀번호를 써 주세요</h2>
+    <label>이름<input id="jName" autocomplete="username" maxlength="30" required></label>
+    <label>비밀번호 (숫자 4자리)<input id="jPin" type="password" inputmode="numeric" pattern="[0-9]{4}" autocomplete="current-password" maxlength="4" required></label>
     <p class="msg" id="jMsg">${esc(msg||"")}</p>
-    <button class="btn" id="jGo">시작하기</button></form>`;
+    <button class="btn" id="jGo">시작하기</button>
+    <p class="hint">비밀번호를 잊어버렸으면 선생님께 말해 주세요.</p></form>`;
   $("#joinF").addEventListener("submit", async e=>{
     e.preventDefault(); $("#jGo").disabled = true; $("#jMsg").textContent = "";
-    try{ const r = await api("join",{name:$("#jName").value, code:$("#jCode").value}); token = r.token; lsSet("nk-token",token); await boot(); }
-    catch(err){ $("#jGo").disabled = false; $("#jMsg").textContent = err.message==="code" ? "입장 코드를 다시 확인해 주세요." : err.message==="name" ? "이름을 다시 써 주세요." : "들어가지 못했어요. 잠시 뒤 다시 해 주세요."; }
+    try{ const r = await api("join",{name:$("#jName").value, pin:$("#jPin").value}); token = r.token; lsSet("nk-token",token); await boot(); }
+    catch(err){ $("#jGo").disabled = false; $("#jMsg").textContent = err.status===429 ? "여러 번 틀렸어요. 10분 뒤에 다시 해 주세요." : err.status===401 ? "이름이나 비밀번호가 맞지 않아요." : "들어가지 못했어요. 잠시 뒤 다시 해 주세요."; }
   });
 }
 
@@ -451,24 +452,30 @@ function tRender(){
   const nameOf = {}; T.students.forEach(s=>nameOf[s.id] = s.name);
   const cnt = {}; T.tests.forEach(t=>cnt[t.student_id] = (cnt[t.student_id]||0)+1);
   $("#app").innerHTML = `<header class="top">${brand("선생님 화면")}<div class="seg"><button id="tRef">새로 고침</button><button id="tOut">로그아웃</button></div></header>
-    <section class="tbox"><h2>입장 코드</h2><div class="row"><span class="big" id="tCode"></span>
-      <input class="field" id="tNew" style="max-width:180px" maxlength="12" placeholder="새 코드 4~12자" aria-label="새 입장 코드"><button class="btn small ghost" id="tSet">코드 바꾸기</button></div>
-      <p class="hint">학생은 이 주소에서 이름과 이 코드를 넣고 들어와요. 올라와 있는 Day: ${T.days.join(", ")||"없음"}</p></section>
+    <section class="tbox"><h2>학생 ${T.students.length}명</h2>
+      <div class="row"><input class="field" id="tAddName" style="max-width:200px" maxlength="30" placeholder="학생 이름" aria-label="학생 이름">
+        <input class="field" id="tAddPin" style="max-width:190px" maxlength="4" inputmode="numeric" placeholder="비번 4자리(비우면 자동)" aria-label="비밀번호 4자리"><button class="btn small" id="tAdd">학생 추가</button></div>
+      ${T.students.length ? `<div class="scroll"><table><tr><th>이름</th><th>비번</th><th>병아리</th><th></th></tr>
+      ${T.students.map(s=>`<tr><td>${esc(s.name)}</td><td><b data-pinof="${s.id}">${esc(s.pin)}</b></td><td>${cnt[s.id]||0}마리</td>
+        <td><button class="btn small ghost" data-tpin="${s.id}">비번 바꾸기</button> <button class="link" data-trm="${s.id}">지우기</button></td></tr>`).join("")}</table></div>` : `<p class="hint">아직 등록한 학생이 없어요.</p>`}
+      <p class="hint">학생은 이 주소에서 이름과 비번 4자리로 들어와요. 잊어버리면 「비번 바꾸기」로 새로 정해 주세요. 올라와 있는 Day: ${T.days.join(", ")||"없음"}</p></section>
     <section class="tbox"><h2>제출된 녹음 ${T.tests.length}건</h2>
       ${T.tests.length ? `<div class="scroll"><table><tr><th>학생</th><th>Day</th><th>제출</th><th>상태</th><th></th></tr>
       ${T.tests.map(t=>`<tr><td>${esc(nameOf[t.student_id]||"?")}</td><td>Day ${t.day}</td><td>${fmt(t.submitted_at)}</td><td>${stName[t.status]}${t.note?" · "+esc(t.note):""}</td>
         <td><button class="btn small" data-tplay="${t.student_id}|${t.day}">듣기</button></td></tr>`).join("")}</table></div>` : `<p class="hint">아직 제출된 녹음이 없어요. 학생이 말하기 시험을 내면 여기에 나타나요.</p>`}
-      <div id="tPanel"></div></section>
-    <section class="tbox"><h2>학생 ${T.students.length}명</h2><div class="row">${T.students.map(s=>`<span class="chip">${esc(s.name)} · 병아리 ${cnt[s.id]||0}마리 <button class="link" data-trm="${s.id}">지우기</button></span>`).join("") || `<p class="hint">아직 들어온 학생이 없어요.</p>`}</div></section>`;
-  $("#tCode").textContent = T.code;
+      <div id="tPanel"></div></section>`;
 }
+const rnd4 = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4,"0");
 document.addEventListener("click", async e=>{
   if (location.hash!=="#teacher" || !T) return;
   const q = s => e.target.closest(s); let b;
   try{
     if (q("#tRef")){ await tLoad(); toast("새로 불러왔어요."); }
     else if (q("#tOut")){ tSignOut(); T = null; tLogin(""); }
-    else if (q("#tSet")){ const r = await api("t_code",{jwt:await jwt(), code:$("#tNew").value}); T.code = r.code; tRender(); toast("입장 코드를 바꿨어요."); }
+    else if (q("#tAdd")){ const r = await api("t_add",{jwt:await jwt(), name:$("#tAddName").value, pin:$("#tAddPin").value}); await tLoad(); toast(`${r.name} 학생을 등록했어요. 비번 ${r.pin}`); }
+    else if (b=q("[data-tpin]")){ const cell = $(`[data-pinof="${b.dataset.tpin}"]`), inp = cell.querySelector("input");
+      if (inp){ const r = await api("t_pin",{jwt:await jwt(), student_id:b.dataset.tpin, pin:inp.value}); await tLoad(); toast(`비번을 ${r.pin}(으)로 바꿨어요.`); }
+      else { cell.innerHTML = `<input class="field" style="width:90px" maxlength="4" inputmode="numeric" aria-label="새 비밀번호 4자리">`; cell.firstChild.value = rnd4(); cell.firstChild.select(); b.textContent = "저장"; b.classList.remove("ghost"); } }
     else if (b=q("[data-tplay]")){ const [sid,d] = b.dataset.tplay.split("|"); const r = await api("t_play",{jwt:await jwt(), student_id:sid, day:+d}); tOpen = {sid, day:+d};
       const t = T.tests.find(x=>x.student_id===sid && x.day===+d), nm = T.students.find(s=>s.id===sid)?.name || "";
       $("#tPanel").innerHTML = `<h2 style="margin-top:8px">${esc(nm)} · Day ${d}</h2><div class="listen">${r.urls.map((u,i)=>`<div><span><b>${i+1}. ${esc(r.rows[i]?.en||"")}</b><br>${esc(r.rows[i]?.ko||"")}</span><audio controls preload="none" src="${esc(u||"")}"></audio></div>`).join("")}</div>
@@ -476,7 +483,7 @@ document.addEventListener("click", async e=>{
       $("#tNote").value = t?.note || ""; $("#tPanel").scrollIntoView({behavior:"smooth",block:"nearest"}); }
     else if ((b=q("[data-tmark]")) && tOpen){ await api("t_mark",{jwt:await jwt(), student_id:tOpen.sid, day:tOpen.day, status:b.dataset.tmark, note:$("#tNote").value}); toast(b.dataset.tmark==="pass"?"통과로 표시했어요.":"다시 녹음을 요청했어요."); tOpen = null; await tLoad(); }
     else if (b=q("[data-trm]")){ if (b.dataset.sure){ await api("t_remove",{jwt:await jwt(), student_id:b.dataset.trm}); await tLoad(); toast("학생과 녹음을 지웠어요."); } else { b.dataset.sure = "1"; b.textContent = "정말 지우기(녹음도 삭제)"; } }
-  }catch(err){ toast(err.message==="code" ? "코드는 글자·숫자 4~12자로 써 주세요." : "처리하지 못했어요. 다시 해 주세요."); }
+  }catch(err){ toast(err.message==="pin" ? "비번은 숫자 4자리로 써 주세요." : err.message==="name" ? "학생 이름을 써 주세요." : err.message==="dup" ? "같은 이름의 학생이 이미 있어요. 이름 뒤에 A·B를 붙여 주세요." : "처리하지 못했어요. 다시 해 주세요."); }
 });
 boot();
 </script>
