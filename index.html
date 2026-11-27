@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>낙낙회화 말하기 연습</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 레이아웃: 첫 화면은 알 30개가 놓인 울타리 하나. 알을 누르면 그 Day의 ①듣기 ②바꿔 말하기 ③말하기 시험이 한 화면씩 열린다. */
+:root{
+  --bg:#EFE9FB; --panel:#FFFFFF; --ink:#2E2545; --sub:#6A6088; --line:#D9CFF0;
+  --play:#FFD23F; --play-ink:#2E2545; --violet:#7B5BD6; --violet-soft:#E2D8FA; --slot:#FFF1B8; --ok:#2FA88A; --ok-soft:#D6F3EA;
+  --rec:#E5484D; --grass:#D5F0C6; --wood:#C99A62; --shell:#FFFDF6;
+  --f-display:"Jua","Malgun Gothic",sans-serif; --f-body:"Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){ :root{
+  --bg:#1D1830; --panel:#2A2342; --ink:#F1ECFF; --sub:#B4A9D6; --line:#43396A;
+  --violet:#A98CF5; --violet-soft:#3A3060; --slot:#5A4A1E; --ok:#5FD3B3; --ok-soft:#1F4A40;
+  --rec:#FF6B6F; --grass:#27432E; --wood:#8A6A42; --shell:#F4EFE2; color-scheme:dark } }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;
+  padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:14px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand svg{width:44px;height:50px;flex:none}
+.brand h1{margin:0;font-family:var(--f-display);font-weight:400;font-size:28px;line-height:1.1}
+.brand p{margin:0;font-size:13px;color:var(--sub)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seg button{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 15px;font-weight:700;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--violet);border-color:var(--violet);color:#fff}
+.who{font-weight:700}
+.link{border:0;background:none;color:var(--sub);text-decoration:underline;font-size:13px;padding:4px}
+
+/* 들어가기 */
+.join{max-width:420px;margin:6vh auto 0;background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:24px;display:grid;gap:14px}
+.join h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:24px}
+.join label{display:grid;gap:6px;font-weight:700;font-size:14px}
+.join input, .field{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 12px;font-size:17px;width:100%}
+.msg{margin:0;color:var(--rec);font-size:14px;min-height:1.4em}
+
+/* 울타리 */
+.coop{background:var(--grass);border:4px solid var(--wood);border-radius:26px;padding:34px 18px 18px;position:relative;overflow:hidden}
+.coop::before{content:"";position:absolute;left:0;right:0;top:0;height:22px;
+  background:repeating-linear-gradient(90deg,var(--wood) 0 14px,transparent 14px 26px);opacity:.9;border-bottom:4px solid var(--wood)}
+.coophead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 14px;margin-bottom:12px}
+.coophead h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:24px}
+.coophead b{font-family:var(--f-display);font-weight:400;font-size:22px}
+.slots{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px}
+.slotb{border:0;background:rgba(255,255,255,.45);border-radius:16px;padding:8px 2px 6px;display:grid;justify-items:center;gap:2px;position:relative;min-width:0}
+.slotb svg{width:100%;max-width:62px;height:auto;aspect-ratio:1/1.1}
+.slotb span{font-family:var(--f-display);font-size:14px}
+.slotb:disabled{opacity:.38;cursor:default}
+.slotb.has{background:rgba(255,255,255,.8)}
+.flag{position:absolute;top:4px;right:4px;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;background:var(--rec);color:#fff}
+.flag.pass{background:var(--ok)}
+.done-all{background:var(--play);color:var(--play-ink);border-radius:16px;padding:12px 16px;font-family:var(--f-display);font-size:20px;text-align:center}
+.hint{margin:0;font-size:13px;color:var(--sub)}
+
+/* 듣기 */
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:12px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px;display:grid;grid-template-rows:auto 1fr auto;gap:8px;min-width:0;min-height:218px}
+.card.full{border-color:var(--ok)}
+.num{font-family:var(--f-display);font-size:15px;color:var(--violet);display:flex;justify-content:space-between;align-items:center}
+.num span{font-family:var(--f-body);font-size:12px;color:var(--sub)}
+.en{font-family:var(--f-display);font-size:23px;line-height:1.2;margin:0;overflow-wrap:anywhere}
+.ko{margin:4px 0 0;font-weight:700}
+.sit{margin:4px 0 0;font-size:13px;color:var(--sub)}
+.foot{display:flex;align-items:center;gap:10px}
+.play{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:var(--play);color:var(--play-ink);font-size:20px;display:grid;place-items:center;box-shadow:0 3px 0 rgba(46,37,69,.25)}
+.play:active,.play.on{transform:translateY(2px);box-shadow:0 1px 0 rgba(46,37,69,.25)}
+.dots{display:flex;gap:6px;align-items:center}
+.dot{width:20px;height:24px;border-radius:50%/60% 60% 40% 40%;border:2px solid var(--line);background:transparent}
+.dot.on{background:var(--play);border-color:var(--play)}
+.side{background:var(--violet-soft);border-color:transparent;align-content:space-between}
+.side h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:20px}
+.side p{margin:0;font-size:13px}
+.big{font-family:var(--f-display);font-size:34px;line-height:1}
+.rate{display:flex;gap:6px}
+.rate button{flex:1;border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+.rate button[aria-pressed="true"]{background:var(--play);border-color:var(--play);color:var(--play-ink)}
+
+/* 바꿔 말하기 · 시험 공통 */
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick button{width:46px;height:54px;border-radius:50%/60% 60% 40% 40%;border:2px solid var(--line);background:var(--panel);font-family:var(--f-display);font-size:20px}
+.pick button.done{border-color:var(--ok);background:var(--ok-soft)}
+.pick button[aria-pressed="true"]{background:var(--violet);border-color:var(--violet);color:#fff}
+.board{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:20px;display:grid;gap:14px}
+.orig{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-bottom:14px;border-bottom:2px dashed var(--line)}
+.orig .tag{font-weight:700;font-size:13px;color:var(--violet);flex:none}
+.orig .en{font-size:26px}
+.orig .ko{margin:0;color:var(--sub);font-weight:500}
+.orig .play{width:44px;height:44px;font-size:17px}
+.words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.word{border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px;text-align:center;display:grid;gap:2px;position:relative;min-height:74px;align-content:center}
+.word b{font-size:17px}
+.word i{font-style:normal;font-family:var(--f-display);font-size:21px;color:var(--violet)}
+.word[aria-pressed="true"]{border-color:var(--violet);background:var(--violet-soft)}
+.word.done::after{content:"✓";position:absolute;top:6px;right:8px;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#fff;font-size:13px;display:grid;place-items:center}
+.say{display:grid;gap:12px;justify-items:center;text-align:center;min-height:190px;align-content:center}
+.step{margin:0;font-weight:700;color:var(--violet);font-size:14px}
+.say .en{font-size:clamp(28px,4.4vw,46px)}
+.say .ko{font-size:clamp(17px,2.2vw,22px);margin:0}
+.slot{background:var(--slot);border-radius:12px;padding:0 10px;display:inline-block}
+.slot.hide{color:transparent;position:relative;min-width:3ch}
+.slot.hide::after{content:"?";color:var(--ink);position:absolute;inset:0;text-align:center}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.btn{border:0;border-radius:999px;padding:12px 22px;font-weight:700;font-size:16px;background:var(--play);color:var(--play-ink);box-shadow:0 3px 0 rgba(46,37,69,.25)}
+.btn.ghost{background:var(--violet-soft);color:var(--ink);box-shadow:none}
+.btn.rec{background:var(--rec);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.status{border-radius:14px;padding:10px 14px;background:var(--ok-soft);font-weight:700;margin:0}
+.status.retry{background:var(--slot)}
+.recdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#fff;margin-right:8px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+
+/* 병아리 탄생 */
+.hatch{position:fixed;inset:0;z-index:60;background:rgba(46,37,69,.72);display:grid;place-items:center;padding:20px}
+.hatchbox{background:var(--panel);border-radius:28px;padding:26px 30px;display:grid;justify-items:center;gap:10px;max-width:420px;width:100%;text-align:center}
+.hatchbox h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:28px}
+.hatchbox p{margin:0;color:var(--sub)}
+.stage{width:200px;height:220px;position:relative}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.h-egg{transform-origin:50% 90%;animation:wob 1.5s ease-in-out both, gone .01s 1.5s both}
+.h-crack{stroke-dasharray:120;stroke-dashoffset:120;animation:crack .7s .7s linear both}
+.h-chick{transform-origin:50% 80%;animation:pop .7s 1.5s cubic-bezier(.3,1.6,.5,1) both}
+.h-top{transform-origin:50% 40%;animation:fly .9s 1.5s ease-out both}
+.h-bot{animation:show .01s 1.5s both}
+.h-late{animation:fade .5s 2.2s both}
+@keyframes wob{0%,100%{transform:rotate(0)}15%{transform:rotate(-9deg)}30%{transform:rotate(9deg)}45%{transform:rotate(-11deg)}60%{transform:rotate(11deg)}80%{transform:rotate(-6deg)}}
+@keyframes gone{to{opacity:0}}
+@keyframes crack{to{stroke-dashoffset:0}}
+@keyframes pop{from{transform:translateY(40px) scale(.2);opacity:0}to{transform:none;opacity:1}}
+@keyframes fly{from{opacity:0;transform:none}10%{opacity:1}to{opacity:0;transform:translate(60px,-90px) rotate(50deg)}}
+@keyframes show{from{opacity:0}to{opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* 선생님 */
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:14px;overflow:hidden}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}
+th{font-size:13px;color:var(--sub)}
+.tbox{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+.tbox h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:20px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.small{padding:7px 14px;font-size:14px}
+.chip{border:2px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;background:var(--bg);display:inline-flex;gap:8px;align-items:center}
+.listen{display:grid;gap:8px}
+.listen div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:10px;align-items:center}
+.listen audio{width:100%;height:36px}
+.scroll{overflow-x:auto}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;z-index:80;max-width:90vw}
+@media (max-width:980px){ .grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:760px){ .slots{grid-template-columns:repeat(6,minmax(0,1fr))} .words{grid-template-columns:minmax(0,1fr)} .word{min-height:0} .listen div{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:480px){ .grid{grid-template-columns:minmax(0,1fr)} .card{min-height:0} .brand h1{font-size:23px} .slots{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px} }
+@media (prefers-reduced-motion:reduce){ *{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important} }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="chick">
+    <ellipse cx="14" cy="64" rx="9" ry="12" fill="#FFD84D" stroke="#3A2A1F" stroke-width="3" transform="rotate(20 14 64)"/>
+    <ellipse cx="86" cy="64" rx="9" ry="12" fill="#FFD84D" stroke="#3A2A1F" stroke-width="3" transform="rotate(-20 86 64)"/>
+    <ellipse cx="50" cy="55" rx="44" ry="42" fill="#FFD84D" stroke="#3A2A1F" stroke-width="3"/>
+    <path d="M44 15 Q42 4 46 6 M50 13 Q50 0 54 5 M56 15 Q60 4 62 9" stroke="#3A2A1F" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="34" cy="50" rx="4.5" ry="6" fill="#3A2A1F"/><ellipse cx="66" cy="50" rx="4.5" ry="6" fill="#3A2A1F"/>
+    <ellipse cx="24" cy="63" rx="7" ry="4.5" fill="#FFC2CE"/><ellipse cx="76" cy="63" rx="7" ry="4.5" fill="#FFC2CE"/>
+    <polygon points="43,58 57,58 50,68" fill="#FF9F43" stroke="#3A2A1F" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+  <g id="egg"><path d="M50 8C28 8 12 40 12 64c0 24 17 40 38 40s38-16 38-40C88 40 72 8 50 8Z" fill="#FFFDF6" stroke="#3A2A1F" stroke-width="3"/></g>
+  <g id="shellbot"><path d="M12 66 L24 56 L36 68 L50 54 L64 68 L76 56 L88 66 C88 90 71 104 50 104 S12 90 12 66Z" fill="#FFFDF6" stroke="#3A2A1F" stroke-width="3" stroke-linejoin="round"/></g>
+  <g id="shelltop"><path d="M14 52 C18 28 32 8 50 8 S82 28 86 52 L76 44 L64 56 L50 42 L36 56 L24 44Z" fill="#FFFDF6" stroke="#3A2A1F" stroke-width="3" stroke-linejoin="round"/></g>
+</defs></svg>
+
+<div class="wrap" id="app"></div>
+
+<script>
+const FN = "https://jqjkabyvnmsfapfemynh.supabase.co/functions/v1/nk";
+const KEY = "sb_publishable_HSjeYDdaAbxLZw2OHBjXVw_68jUk9kd";
+const TOTAL = 30;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
+const lsSet = (k,v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} };
+function toast(m){ const t=document.createElement("div"); t.className="toast"; t.textContent=m; document.body.appendChild(t); setTimeout(()=>t.remove(),3200); }
+async function api(a, body){
+  const r = await fetch(FN,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY},body:JSON.stringify({a,...body})});
+  const j = await r.json().catch(()=>({error:"net"}));
+  if (!r.ok) throw Object.assign(new Error(j.error||"error"),{status:r.status});
+  return j;
+}
+
+/* ---------- 상태 ---------- */
+let token = lsGet("nk-token"), me = null, P = {heard:{},swap:{}}, tests = {}, days = [];
+let day = null, D = null, mode = "listen", cur = 0, pickV = -1, shown = true, rate = +(lsGet("nk-rate")||1);
+let recs = {}, mr = null, stream = null, recTimer = null, busy = false, audio = null;
+const cache = {};
+const brand = sub => `<div class="brand"><svg viewBox="0 0 100 110" aria-hidden="true"><use href="#chick"/></svg><div><h1>낙낙회화 말하기 연습</h1><p>${sub}</p></div></div>`;
+
+/* ---------- 소리 ---------- */
+function stop(){ if (audio){ audio.pause(); audio=null; } document.querySelectorAll(".play.on").forEach(b=>b.classList.remove("on")); }
+function play(key, btn, onEnd){
+  stop(); const url = D && D.audio[key]; if (!url){ toast("소리 파일을 찾지 못했어요."); return; }
+  const a = new Audio(url); audio = a; a.playbackRate = rate; if (btn) btn.classList.add("on");
+  a.addEventListener("ended",()=>{ if (audio===a){ stop(); onEnd && onEnd(); } });
+  a.addEventListener("error",()=>{ if (audio===a){ stop(); toast("소리를 불러오지 못했어요. 다시 눌러 주세요."); delete cache[day]; } });
+  a.play().catch(()=>{ if (audio===a) stop(); });
+}
+const akey = (i,v) => pad(i+1) + (v<0 ? "" : "abc"[v]);
+
+/* ---------- 진도 저장 ---------- */
+let saveT = null;
+function saveSoon(){ clearTimeout(saveT); saveT = setTimeout(()=>api("save",{token,progress:P}).catch(()=>{}), 1200); }
+const hk = i => day+"-"+i, sk = (i,v) => day+"-"+i+"-"+v;
+const heardOf = (d,i) => Math.min(P.heard[d+"-"+i]||0,3);
+const listenDone = d => [0,1,2,3,4,5,6].every(i=>heardOf(d,i)>=3);
+
+/* ---------- 들어가기 ---------- */
+function joinView(msg){
+  $("#app").innerHTML = `<header class="top">${brand("스텔라의 심쿵영어")}</header>
+  <form class="join" id="joinF"><h2>이름과 입장 코드를 써 주세요</h2>
+    <label>이름<input id="jName" autocomplete="off" maxlength="30" required></label>
+    <label>입장 코드<input id="jCode" autocomplete="off" autocapitalize="characters" maxlength="12" required></label>
+    <p class="msg" id="jMsg">${esc(msg||"")}</p>
+    <button class="btn" id="jGo">시작하기</button></form>`;
+  $("#joinF").addEventListener("submit", async e=>{
+    e.preventDefault(); $("#jGo").disabled = true; $("#jMsg").textContent = "";
+    try{ const r = await api("join",{name:$("#jName").value, code:$("#jCode").value}); token = r.token; lsSet("nk-token",token); await boot(); }
+    catch(err){ $("#jGo").disabled = false; $("#jMsg").textContent = err.message==="code" ? "입장 코드를 다시 확인해 주세요." : err.message==="name" ? "이름을 다시 써 주세요." : "들어가지 못했어요. 잠시 뒤 다시 해 주세요."; }
+  });
+}
+
+/* ---------- 울타리(첫 화면) ---------- */
+function slotSvg(d, hatched){
+  return hatched ? `<svg viewBox="-6 -4 112 118" aria-hidden="true"><use href="#chick"/></svg>` : `<svg viewBox="0 0 100 110" aria-hidden="true"><use href="#egg"/></svg>`;
+}
+function homeView(){
+  const got = Object.keys(tests).length;
+  $("#app").innerHTML = `<header class="top">${brand("스텔라의 심쿵영어 · 듣고, 따라 말하고, 바꿔 말해요")}
+      <div class="seg"><span class="who">${esc(me)} 친구</span><button class="link" id="out">다른 이름으로</button></div></header>
+    ${got>=TOTAL ? `<div class="done-all">병아리 30마리를 다 모았어요! 낙낙회화 끝!</div>` : ""}
+    <section class="coop"><div class="coophead"><h2>병아리 울타리</h2><b>${got} / ${TOTAL}마리</b></div>
+      <div class="slots">${Array.from({length:TOTAL},(_,k)=>{ const d=k+1, t=tests[d], on=days.includes(d);
+        return `<button class="slotb${t?" has":""}" data-day="${d}" ${on?"":"disabled"} aria-label="Day ${d}${t?" 병아리":on?" 알":" 준비 중"}">
+          ${t&&t.status==="retry"?`<i class="flag">다시</i>`:t&&t.status==="pass"?`<i class="flag pass">통과</i>`:""}${slotSvg(d,!!t)}<span>Day ${d}</span></button>`; }).join("")}</div></section>
+    <p class="hint">알을 눌러 그날 문장을 공부해요. 말하기 시험까지 끝내면 병아리가 태어나서 울타리에 모여요. 흐린 알은 준비 중이에요.</p>`;
+}
+
+/* ---------- Day 화면 ---------- */
+function dayTop(){
+  const t = tests[day];
+  return `<header class="top">${brand(`Day ${day} · 문장 7개`)}
+    <div class="seg"><button data-home>← 울타리</button></div>
+    <div class="seg" role="group" aria-label="학습 방식">
+      <button data-mode="listen" aria-pressed="${mode==="listen"}">① 듣고 따라 말하기</button>
+      <button data-mode="swap" aria-pressed="${mode==="swap"}">② 바꿔 말하기</button>
+      <button data-mode="test" aria-pressed="${mode==="test"}">③ 말하기 시험${t?" ✓":""}</button></div></header>`;
+}
+const rateBtns = `<div class="rate" role="group" aria-label="빠르기"><button data-rate="0.8" aria-pressed="${"${r8}"}">느리게</button><button data-rate="1" aria-pressed="${"${r1}"}">보통</button></div>`;
+const rateHtml = () => rateBtns.replace("${r8}", rate===0.8).replace("${r1}", rate===1);
+
+function listenView(){
+  const S = D.rows, total = S.reduce((n,_,i)=>n+heardOf(day,i),0);
+  return `<div class="grid">` + S.map((s,i)=>{ const n=heardOf(day,i);
+    return `<article class="card${n>=3?" full":""}">
+      <div class="num">${i+1}번 <span>${n>=3?"세 번 다 했어요":"세 번 따라 말해요"}</span></div>
+      <div><p class="en">${esc(s.en)}</p><p class="ko">${esc(s.ko)}</p><p class="sit">${esc(s.sit||"")}</p></div>
+      <div class="foot"><button class="play" data-play="${i}" aria-label="${i+1}번 문장 듣기">▶</button>
+        <div class="dots" aria-label="따라 말한 횟수 ${n}번">${[0,1,2].map(k=>`<i class="dot${k<n?" on":""}"></i>`).join("")}</div></div></article>`; }).join("")
+  + `<aside class="card side"><h2>Day ${day} 오늘의 알</h2>
+      <div><div class="big">${total} / ${S.length*3}</div><p>▶를 누르고 듣고, 큰 소리로 따라 말하면 알이 하나씩 채워져요. 다 채우면 말하기 시험을 볼 수 있어요.</p></div>
+      ${rateHtml()}</aside></div>`;
+}
+
+const mark = (t,hide) => esc(t).replace(/\{(.+?)\}/g,(_,w)=>`<span class="slot${hide?" hide":""}">${w}</span>`);
+const slotWord = t => (t.match(/\{(.+?)\}/)||["",""])[1];
+function swapView(){
+  const S = D.rows, s = S[cur], v = pickV, w = v>=0 ? s.swaps[v] : null;
+  const allDone = i => S[i].swaps.every((_,k)=>P.swap[sk(i,k)]);
+  return `<div class="pick" role="group" aria-label="문장 고르기">${S.map((_,i)=>`<button data-cur="${i}" aria-pressed="${i===cur}" class="${allDone(i)?"done":""}" aria-label="${i+1}번 문장">${i+1}</button>`).join("")}</div>
+    <section class="board">
+      <div class="orig"><span class="tag">원래 문장</span><button class="play" id="origPlay" aria-label="원래 문장 듣기">▶</button>
+        <p class="en">${mark(s.base,false)}</p><p class="ko">${esc(s.ko)}</p></div>
+      <div class="words" role="group" aria-label="바꿀 단어">${s.swaps.map((x,k)=>`<button class="word${P.swap[sk(cur,k)]?" done":""}" data-v="${k}" aria-pressed="${v===k}"><b>${esc(x[2])}</b><i>${esc(slotWord(x[0]))}</i></button>`).join("")}</div>
+      <div class="say">${w ? `
+        <p class="step">${shown ? "잘했어요! 듣고 한 번 더 따라 말해요" : "노란 칸에 이 단어를 넣어 영어로 말해 보세요"}</p>
+        <p class="en">${mark(w[0], !shown)}</p><p class="ko">${esc(w[1])}</p>
+        <div class="acts">${shown ? `<button class="play" id="again" aria-label="문장 듣기">▶</button>` : `<button class="btn" id="reveal">정답 듣기</button>`}${rateHtml()}</div>`
+        : `<p class="step">위에서 단어를 하나 골라요</p><p class="ko">노란 칸의 말을 고른 단어로 바꿔서 말하는 연습이에요.</p><div class="acts">${rateHtml()}</div>`}
+      </div></section>`;
+}
+
+/* ---------- ③ 말하기 시험(녹음·제출) ---------- */
+function testView(){
+  const t = tests[day], S = D.rows;
+  if (!listenDone(day) && !t) return `<section class="board"><div class="say"><p class="step">아직 잠겨 있어요</p>
+      <p class="en">① 듣고 따라 말하기를 먼저 끝내요</p><p class="ko">알 ${S.reduce((n,_,i)=>n+heardOf(day,i),0)} / 21개를 채웠어요.</p>
+      <div class="acts"><button class="btn" data-mode="listen">① 하러 가기</button></div></div></section>`;
+  const s = S[cur], r = recs[cur], n = Object.keys(recs).length, recording = !!mr;
+  const st = t ? (t.status==="pass" ? `<p class="status">선생님이 들었어요. 통과!${t.note?" · "+esc(t.note):""}</p>`
+        : t.status==="retry" ? `<p class="status retry">선생님이 다시 녹음해 달래요.${t.note?" · "+esc(t.note):""}</p>`
+        : `<p class="status">제출했어요. 선생님이 곧 들어 볼 거예요. 다시 녹음해서 또 낼 수도 있어요.</p>`) : "";
+  return `${st}<div class="pick" role="group" aria-label="문장 고르기">${S.map((_,i)=>`<button data-cur="${i}" aria-pressed="${i===cur}" class="${recs[i]?"done":""}" aria-label="${i+1}번 문장" ${recording?"disabled":""}>${i+1}</button>`).join("")}</div>
+    <section class="board"><div class="say">
+      <p class="step">${cur+1}번 · 영어로 말해 보세요 (녹음 ${n} / 7)</p>
+      <p class="en">${esc(s.ko)}</p><p class="ko" style="color:var(--sub);font-weight:500">${esc(s.sit||"")}</p>
+      <div class="acts">${recording ? `<button class="btn rec" id="recStop"><span class="recdot"></span>녹음 끝내기 <span id="recSec">0</span>초</button>`
+        : r ? `<button class="play" id="myPlay" aria-label="내 녹음 듣기">▶</button><button class="btn ghost" id="recGo">다시 녹음</button>${cur<6?`<button class="btn" id="nextQ">다음 문장 →</button>`:""}`
+        : `<button class="btn rec" id="recGo">● 녹음 시작</button>`}</div>
+      ${r && r.err ? `<p class="msg">녹음을 올리지 못했어요. 제출할 때 다시 올려 볼게요.</p>` : ""}
+      <div class="acts"><button class="btn" id="submit" ${n===7 && !recording && !busy ? "" : "disabled"}>${busy?"내는 중…":"7문장 제출하기"}</button></div>
+    </div></section>
+    <p class="hint">한글을 보고 영어로 말해요. 녹음은 한 문장에 15초까지예요. 7문장을 모두 녹음하면 제출할 수 있어요.</p>`;
+}
+async function recGo(){
+  if (!navigator.mediaDevices || !window.MediaRecorder){ toast("이 브라우저에서는 녹음할 수 없어요. 크롬이나 사파리로 열어 주세요."); return; }
+  try{ if (!stream) stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ toast("마이크를 쓸 수 없어요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요."); return; }
+  stop(); const mime = ["audio/webm;codecs=opus","audio/mp4","audio/webm"].find(m=>MediaRecorder.isTypeSupported(m)) || "";
+  const rec = new MediaRecorder(stream, mime?{mimeType:mime}:{}), chunks = [], i = cur, d = day, t0 = Date.now();
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = () => { clearInterval(recTimer); mr = null;
+    if (d!==day) return;
+    const blob = new Blob(chunks,{type:rec.mimeType||"audio/webm"});
+    if (recs[i] && recs[i].url) URL.revokeObjectURL(recs[i].url);
+    if (blob.size < 800){ toast("소리가 녹음되지 않았어요. 다시 해 볼까요?"); delete recs[i]; render(); return; }
+    recs[i] = {blob, url:URL.createObjectURL(blob), path:null}; render(); upload(i).then(render); };
+  mr = rec; rec.start(); render();
+  recTimer = setInterval(()=>{ const s = Math.floor((Date.now()-t0)/1000), el = $("#recSec"); if (el) el.textContent = s; if (s>=15 && mr===rec) rec.stop(); },250);
+}
+async function upload(i){
+  const r = recs[i]; if (!r || r.path) return true;
+  try{ const ext = r.blob.type.includes("mp4") ? "mp4" : "webm";
+    const u = await api("recurl",{token,day,idx:i,ext});
+    const res = await fetch(u.url,{method:"PUT",headers:{"Content-Type":r.blob.type||"audio/webm"},body:r.blob});
+    if (!res.ok) throw new Error("put");
+    if (recs[i]===r){ r.path = u.path; r.err = false; } return true;
+  }catch(e){ if (recs[i]===r) r.err = true; return false; }
+}
+async function submitTest(){
+  busy = true; render();
+  try{ for (let i=0;i<7;i++) if (!(await upload(i))) throw new Error("upload");
+    await api("submit",{token,day,paths:[0,1,2,3,4,5,6].map(i=>recs[i].path)});
+    const first = !tests[day]; tests[day] = {status:"submitted",note:""}; busy = false; freeMic(); recs = {}; cur = 0; render();
+    if (first) hatch(); else toast("다시 제출했어요.");
+  }catch(e){ busy = false; render(); toast("제출하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요."); }
+}
+function freeMic(){ if (mr){ try{ mr.onstop=null; mr.stop(); }catch(e){} mr=null; } clearInterval(recTimer); if (stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } }
+function hatch(){
+  const got = Object.keys(tests).length, o = document.createElement("div"); o.className = "hatch"; o.setAttribute("role","dialog");
+  o.innerHTML = `<div class="hatchbox"><div class="stage">
+      <svg viewBox="0 0 100 110" class="h-bot"><use href="#shellbot"/></svg>
+      <svg viewBox="0 0 100 110" class="h-chick"><g transform="translate(15 4) scale(.7)"><use href="#chick"/></g></svg>
+      <svg viewBox="0 0 100 110" class="h-bot"><use href="#shellbot"/></svg>
+      <svg viewBox="0 0 100 110" class="h-top"><use href="#shelltop"/></svg>
+      <svg viewBox="0 0 100 110" class="h-egg"><use href="#egg"/><path class="h-crack" d="M14 56 L26 48 L38 60 L50 46 L62 60 L74 48 L86 56" fill="none" stroke="#3A2A1F" stroke-width="3" stroke-linejoin="round"/></svg></div>
+    <div class="h-late"><h2>Day ${day} 병아리가 태어났어요!</h2><p>${got>=TOTAL ? "30마리를 다 모았어요. 낙낙회화 끝!" : `울타리에 ${got}마리가 모였어요.`}</p></div>
+    <button class="btn h-late" id="hatchOk">울타리로 가기</button></div>`;
+  document.body.appendChild(o);
+  o.querySelector("#hatchOk").addEventListener("click",()=>{ o.remove(); location.hash = ""; });
+}
+
+/* ---------- 그리기·이동 ---------- */
+function render(){
+  if (!token){ joinView(); return; }
+  if (day==null){ homeView(); return; }
+  if (!D){ $("#app").innerHTML = dayTop() + `<p class="hint">불러오는 중…</p>`; return; }
+  stop();
+  $("#app").innerHTML = dayTop() + `<main class="wrap" style="gap:12px">${mode==="listen" ? listenView() : mode==="swap" ? swapView() : testView()}</main>`;
+}
+async function openDay(d){
+  freeMic(); recs = {}; day = d; D = null; cur = 0; pickV = -1; shown = true; mode = "listen"; render();
+  try{ const c = cache[d]; if (c && Date.now()-c.t < 50*60000) D = c; else { D = await api("day",{token,day:d}); D.t = Date.now(); cache[d] = D; } }
+  catch(e){ toast("문장을 불러오지 못했어요."); location.hash = ""; return; }
+  if (day===d) render();
+}
+function route(){
+  const h = location.hash.slice(1);
+  if (h==="teacher"){ teacherView(); return; }
+  const m = /^day-(\d+)$/.exec(h), d = m && +m[1];
+  if (token && d && days.includes(d)){ if (d!==day) openDay(d); else render(); }
+  else { freeMic(); stop(); day = null; D = null; render(); }
+}
+addEventListener("hashchange", route);
+document.addEventListener("click", e=>{
+  if (location.hash==="#teacher") return;
+  const t = e.target, q = s => t.closest(s);
+  let b;
+  if (q("#out")){ token = null; lsSet("nk-token",null); me = null; tests = {}; P = {heard:{},swap:{}}; location.hash = ""; render(); return; }
+  if ((b=q("[data-day]")) && !b.disabled){ location.hash = "day-"+b.dataset.day; return; }
+  if (q("[data-home]")){ location.hash = ""; return; }
+  if (b=q("[data-mode]")){ if (mr) return; mode = b.dataset.mode; cur = 0; pickV = -1; shown = true; render(); return; }
+  if (b=q("[data-rate]")){ rate = +b.dataset.rate; lsSet("nk-rate",String(rate)); render(); return; }
+  if (!D) return;
+  if (b=q("[data-play]")){ const i = +b.dataset.play; play(akey(i,-1), b, ()=>{ P.heard[hk(i)] = Math.min((P.heard[hk(i)]||0)+1,3); saveSoon(); render(); }); return; }
+  if ((b=q("[data-cur]")) && !b.disabled){ cur = +b.dataset.cur; pickV = -1; shown = true; render(); return; }
+  if (q("#origPlay")){ play(akey(cur,-1), $("#origPlay")); return; }
+  if (b=q("[data-v]")){ pickV = +b.dataset.v; shown = false; render(); return; }
+  if (q("#reveal")){ shown = true; P.swap[sk(cur,pickV)] = 1; saveSoon(); render(); play(akey(cur,pickV), $("#again")); return; }
+  if (q("#again")){ play(akey(cur,pickV), $("#again")); return; }
+  if (q("#recGo")){ recGo(); return; }
+  if (q("#recStop")){ if (mr) mr.stop(); return; }
+  if (q("#myPlay")){ stop(); const a = new Audio(recs[cur].url); audio = a; a.play().catch(()=>{}); return; }
+  if (q("#nextQ")){ cur = Math.min(cur+1,6); render(); return; }
+  if ((b=q("#submit")) && !b.disabled){ submitTest(); return; }
+});
+async function boot(){
+  if (location.hash==="#teacher"){ teacherView(); return; }
+  if (!token){ render(); return; }
+  try{ const s = await api("state",{token}); me = s.name; P = Object.assign({heard:{},swap:{}}, s.progress); P.heard = P.heard||{}; P.swap = P.swap||{};
+    tests = {}; s.tests.forEach(t=>tests[t.day] = t); days = s.days; route(); }
+  catch(e){ if (e.status===401){ token = null; lsSet("nk-token",null); joinView("다시 들어와 주세요."); } else { $("#app").innerHTML = `<p class="hint">연결하지 못했어요. 인터넷을 확인하고 새로 고쳐 주세요.</p>`; } }
+}
+
+/* ---------- 선생님 화면 (#teacher) ---------- */
+let T = null, tOpen = null;
+const jwt = async () => { try{ const j = JSON.parse(sessionStorage.getItem("nk-tjwt")||"null"); return j && j.exp*1000 > Date.now()+60000 ? j.jwt : null; }catch(e){ return null; } };
+const tSignOut = () => { try{ sessionStorage.removeItem("nk-tjwt"); }catch(e){} };
+async function teacherView(){
+  if (!(await jwt())){ tLogin(""); return; }
+  $("#app").innerHTML = `<header class="top">${brand("선생님 화면")}</header><p class="hint">불러오는 중…</p>`;
+  tLoad();
+}
+function tLogin(msg){
+  $("#app").innerHTML = `<header class="top">${brand("선생님 화면")}</header>
+  <form class="join" id="tF"><h2>선생님 로그인</h2><p class="hint">심쿵클카와 같은 이름·숫자 6자리예요.</p>
+    <label>이름<input id="tName" autocomplete="username" required></label>
+    <label>숫자 6자리<input id="tPin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
+    <p class="msg" id="tMsg">${esc(msg)}</p><button class="btn" id="tGo">들어가기</button></form>`;
+  $("#tF").addEventListener("submit", async e=>{ e.preventDefault(); $("#tGo").disabled = true;
+    try{ const r = await api("t_login",{name:$("#tName").value, pin:$("#tPin").value}); try{ sessionStorage.setItem("nk-tjwt",JSON.stringify(r)); }catch(e){} tLoad(r.jwt); }
+    catch(err){ $("#tGo").disabled = false; $("#tMsg").textContent = err.status===429 ? "여러 번 틀렸어요. 10분 뒤에 다시 해 주세요." : err.message==="teacher" ? "이 계정은 낙낙회화 선생님으로 등록되어 있지 않아요." : "이름이나 숫자가 맞지 않아요."; } });
+}
+async function tLoad(j){
+  try{ T = await api("t_list",{jwt:j || await jwt()}); }
+  catch(e){ if (e.status===401){ tSignOut(); tLogin("다시 로그인해 주세요."); } else $("#app").innerHTML = `<p class="hint">불러오지 못했어요. 새로 고쳐 주세요.</p>`; return; }
+  tRender();
+}
+const fmt = s => { const d = new Date(s); return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const stName = {submitted:"새로 제출", pass:"통과", retry:"다시 요청"};
+function tRender(){
+  const nameOf = {}; T.students.forEach(s=>nameOf[s.id] = s.name);
+  const cnt = {}; T.tests.forEach(t=>cnt[t.student_id] = (cnt[t.student_id]||0)+1);
+  $("#app").innerHTML = `<header class="top">${brand("선생님 화면")}<div class="seg"><button id="tRef">새로 고침</button><button id="tOut">로그아웃</button></div></header>
+    <section class="tbox"><h2>입장 코드</h2><div class="row"><span class="big" id="tCode"></span>
+      <input class="field" id="tNew" style="max-width:180px" maxlength="12" placeholder="새 코드 4~12자" aria-label="새 입장 코드"><button class="btn small ghost" id="tSet">코드 바꾸기</button></div>
+      <p class="hint">학생은 이 주소에서 이름과 이 코드를 넣고 들어와요. 올라와 있는 Day: ${T.days.join(", ")||"없음"}</p></section>
+    <section class="tbox"><h2>제출된 녹음 ${T.tests.length}건</h2>
+      ${T.tests.length ? `<div class="scroll"><table><tr><th>학생</th><th>Day</th><th>제출</th><th>상태</th><th></th></tr>
+      ${T.tests.map(t=>`<tr><td>${esc(nameOf[t.student_id]||"?")}</td><td>Day ${t.day}</td><td>${fmt(t.submitted_at)}</td><td>${stName[t.status]}${t.note?" · "+esc(t.note):""}</td>
+        <td><button class="btn small" data-tplay="${t.student_id}|${t.day}">듣기</button></td></tr>`).join("")}</table></div>` : `<p class="hint">아직 제출된 녹음이 없어요. 학생이 말하기 시험을 내면 여기에 나타나요.</p>`}
+      <div id="tPanel"></div></section>
+    <section class="tbox"><h2>학생 ${T.students.length}명</h2><div class="row">${T.students.map(s=>`<span class="chip">${esc(s.name)} · 병아리 ${cnt[s.id]||0}마리 <button class="link" data-trm="${s.id}">지우기</button></span>`).join("") || `<p class="hint">아직 들어온 학생이 없어요.</p>`}</div></section>`;
+  $("#tCode").textContent = T.code;
+}
+document.addEventListener("click", async e=>{
+  if (location.hash!=="#teacher" || !T) return;
+  const q = s => e.target.closest(s); let b;
+  try{
+    if (q("#tRef")){ await tLoad(); toast("새로 불러왔어요."); }
+    else if (q("#tOut")){ tSignOut(); T = null; tLogin(""); }
+    else if (q("#tSet")){ const r = await api("t_code",{jwt:await jwt(), code:$("#tNew").value}); T.code = r.code; tRender(); toast("입장 코드를 바꿨어요."); }
+    else if (b=q("[data-tplay]")){ const [sid,d] = b.dataset.tplay.split("|"); const r = await api("t_play",{jwt:await jwt(), student_id:sid, day:+d}); tOpen = {sid, day:+d};
+      const t = T.tests.find(x=>x.student_id===sid && x.day===+d), nm = T.students.find(s=>s.id===sid)?.name || "";
+      $("#tPanel").innerHTML = `<h2 style="margin-top:8px">${esc(nm)} · Day ${d}</h2><div class="listen">${r.urls.map((u,i)=>`<div><span><b>${i+1}. ${esc(r.rows[i]?.en||"")}</b><br>${esc(r.rows[i]?.ko||"")}</span><audio controls preload="none" src="${esc(u||"")}"></audio></div>`).join("")}</div>
+        <div class="row"><input class="field" id="tNote" style="max-width:340px" maxlength="200" placeholder="학생에게 보일 한마디(선택)" aria-label="한마디"><button class="btn small" data-tmark="pass">통과</button><button class="btn small ghost" data-tmark="retry">다시 녹음 요청</button></div>`;
+      $("#tNote").value = t?.note || ""; $("#tPanel").scrollIntoView({behavior:"smooth",block:"nearest"}); }
+    else if ((b=q("[data-tmark]")) && tOpen){ await api("t_mark",{jwt:await jwt(), student_id:tOpen.sid, day:tOpen.day, status:b.dataset.tmark, note:$("#tNote").value}); toast(b.dataset.tmark==="pass"?"통과로 표시했어요.":"다시 녹음을 요청했어요."); tOpen = null; await tLoad(); }
+    else if (b=q("[data-trm]")){ if (b.dataset.sure){ await api("t_remove",{jwt:await jwt(), student_id:b.dataset.trm}); await tLoad(); toast("학생과 녹음을 지웠어요."); } else { b.dataset.sure = "1"; b.textContent = "정말 지우기(녹음도 삭제)"; } }
+  }catch(err){ toast(err.message==="code" ? "코드는 글자·숫자 4~12자로 써 주세요." : "처리하지 못했어요. 다시 해 주세요."); }
+});
+boot();
+</script>
+</body>
+</html>
