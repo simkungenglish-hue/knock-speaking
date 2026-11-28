@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>낙낙회화 말하기 연습</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#D8483E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="낙낙회화">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
@@ -161,6 +168,11 @@ th{font-size:13px;color:var(--sub)}
 .listen audio{width:100%;height:36px}
 .scroll{overflow-x:auto}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;z-index:80;max-width:90vw}
+/* 앱으로 설치 */
+.inst{background:var(--panel);border:2px dashed var(--violet);border-radius:18px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.inst img{width:44px;height:44px;border-radius:12px;flex:none}
+.inst p{margin:0;flex:1 1 220px;font-size:14px}
+.inst b{font-family:var(--f-display);font-weight:400;font-size:18px}
 /* 전자칠판 수업 화면 (#class) */
 body.cls{padding-top:20px;padding-bottom:12px}
 body.cls .wrap{max-width:none}
@@ -194,6 +206,18 @@ body.cls .wrap{max-width:none}
 .gtime{font-family:var(--f-display);font-size:clamp(34px,4.6vw,88px);line-height:1;color:var(--violet);min-width:4.2ch;text-align:left}
 .gq{margin:0;font-family:var(--f-display);font-size:clamp(34px,5.4vw,104px);line-height:1.2}
 .cstage .en.gans{font-size:clamp(30px,4.4vw,84px);color:var(--violet)}
+.gintro{align-content:start;gap:1.6vh;padding-top:2.4vh}
+.gintro .gq{font-size:clamp(28px,3.4vw,64px)}
+.gnames{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-height:22vh;overflow:auto}
+.gnames button{border:2px solid var(--line);background:var(--bg);border-radius:999px;padding:.35em 1em;font-weight:700;font-size:clamp(18px,1.7vw,32px)}
+.gnames button[aria-pressed="true"]{background:var(--violet);border-color:var(--violet);color:#fff}
+.gintro .field{max-width:14em;font-size:clamp(18px,1.6vw,30px)}
+.grec{width:100%;max-width:1100px;max-height:34vh;overflow:auto;border:2px solid var(--line);border-radius:16px}
+.grec table{border-radius:0}
+.grec th,.grec td{font-size:clamp(16px,1.5vw,28px);padding:.35em .7em}
+.grec td:first-child{font-family:var(--f-display);color:var(--violet);width:3.5em}
+.grec .field{font-size:inherit;padding:.2em .5em;max-width:9em}
+.grec .btn{font-size:clamp(14px,1.1vw,22px);padding:.3em .9em}
 .gclear{max-width:min(1000px,94vw);gap:1.4vh;padding:3vh 4vw}
 .gclear .stage{width:min(32vh,300px);height:min(35vh,330px)}
 .gclear .gmc{margin:0;font-family:var(--f-display);font-size:clamp(30px,5vw,96px);line-height:1;color:var(--violet);white-space:nowrap;animation:mc .8s 2.1s cubic-bezier(.3,1.7,.5,1) both}
@@ -270,6 +294,28 @@ const hk = i => day+"-"+i, sk = (i,v) => day+"-"+i+"-"+v;
 const heardOf = (d,i) => Math.min(P.heard[d+"-"+i]||0,3);
 const listenDone = d => [0,1,2,3,4,5,6].every(i=>heardOf(d,i)>=3);
 
+/* ---------- 앱으로 설치 (휴대폰·태블릿 홈 화면) ---------- */
+let instEvt = null, instHow = false;
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); instEvt = e; if (!location.hash.startsWith("#day") && location.hash!=="#class" && location.hash!=="#teacher") render(); });
+addEventListener("appinstalled", ()=>{ instEvt = null; toast("앱으로 설치했어요. 홈 화면의 병아리를 눌러 열어요."); render(); });
+function instHtml(){
+  if (standalone() || lsGet("nk-inst-hide")) return "";
+  const how = isIOS()
+    ? "아래쪽(아이패드는 위쪽) <b style='font-size:inherit;font-family:inherit'>공유 버튼 □↑</b>을 누르고 「홈 화면에 추가」를 눌러요."
+    : "주소창 오른쪽 ⋮ 메뉴에서 「앱 설치」 또는 「홈 화면에 추가」를 눌러요.";
+  return `<div class="inst"><img src="icon-192.png" alt=""><p><b>앱으로 설치하기</b><br>${instHow || (!instEvt && isIOS()) ? how : "홈 화면에 병아리 아이콘이 생겨서 앱처럼 바로 열 수 있어요."}</p>
+    ${instEvt ? `<button class="btn small" id="instGo">설치</button>` : instHow || isIOS() ? "" : `<button class="btn small" id="instGo">설치 방법</button>`}<button class="link" id="instNo">닫기</button></div>`;
+}
+document.addEventListener("click", async e=>{
+  if (e.target.closest("#instNo")){ lsSet("nk-inst-hide","1"); e.target.closest(".inst").remove(); return; }
+  if (!e.target.closest("#instGo")) return;
+  if (instEvt){ instEvt.prompt(); const r = await instEvt.userChoice.catch(()=>null); if (r && r.outcome==="accepted") instEvt = null; render(); }
+  else { instHow = true; render(); }
+});
+if ("serviceWorker" in navigator) addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+
 /* ---------- 들어가기 ---------- */
 function joinView(msg){
   $("#app").innerHTML = `<header class="top">${brand("스텔라의 심쿵영어")}</header>
@@ -278,10 +324,10 @@ function joinView(msg){
     <label>비밀번호 (숫자 4자리)<input id="jPin" type="password" inputmode="numeric" pattern="[0-9]{4}" autocomplete="current-password" maxlength="4" required></label>
     <p class="msg" id="jMsg">${esc(msg||"")}</p>
     <button class="btn" id="jGo">시작하기</button>
-    <p class="hint">비밀번호를 잊어버렸으면 선생님께 말해 주세요.</p></form>`;
+    <p class="hint">비밀번호를 잊어버렸으면 선생님께 말해 주세요.</p></form>${instHtml()}`;
   $("#joinF").addEventListener("submit", async e=>{
     e.preventDefault(); $("#jGo").disabled = true; $("#jMsg").textContent = "";
-    try{ const r = await api("join",{name:$("#jName").value, pin:$("#jPin").value}); token = r.token; lsSet("nk-token",token); await boot(); }
+    try{ const r = await api("join",{name:$("#jName").value, pin:$("#jPin").value}); token = r.token; lsSet("nk-token",token); lsSet("nk-trial",null); await boot(); }
     catch(err){ $("#jGo").disabled = false; $("#jMsg").textContent = err.status===429 ? "여러 번 틀렸어요. 10분 뒤에 다시 해 주세요." : err.status===401 ? "이름이나 비밀번호가 맞지 않아요." : "들어가지 못했어요. 잠시 뒤 다시 해 주세요."; }
   });
 }
@@ -293,13 +339,13 @@ function slotSvg(d, hatched){
 function homeView(){
   const got = Object.keys(tests).length;
   $("#app").innerHTML = `<header class="top">${brand("스텔라의 심쿵영어 · 듣고, 따라 말하고, 바꿔 말해요")}
-      <div class="seg"><span class="who">${esc(me)} 친구</span><button class="link" id="out">다른 이름으로</button></div></header>
+      <div class="seg"><span class="who">${esc(me)} 친구</span>${lsGet("nk-trial") ? `<button class="btn small" id="backT">선생님 화면으로</button>` : `<button class="link" id="out">다른 이름으로</button>`}</div></header>
     ${got>=TOTAL ? `<div class="done-all">병아리 30마리를 다 모았어요! 낙낙회화 끝!</div>` : ""}
     <section class="coop"><div class="coophead"><h2>병아리 울타리</h2><b>${got} / ${TOTAL}마리</b></div>
       <div class="slots">${Array.from({length:TOTAL},(_,k)=>{ const d=k+1, t=tests[d], on=days.includes(d);
         return `<button class="slotb${t?" has":""}" data-day="${d}" ${on?"":"disabled"} aria-label="Day ${d}${t?" 병아리":on?" 알":" 준비 중"}">
           ${t&&t.status==="retry"?`<i class="flag">다시</i>`:t&&t.status==="pass"?`<i class="flag pass">통과</i>`:""}${slotSvg(d,!!t)}<span>Day ${d}</span></button>`; }).join("")}</div></section>
-    <p class="hint">알을 눌러 그날 문장을 공부해요. 말하기 시험까지 끝내면 병아리가 태어나서 울타리에 모여요. 흐린 알은 준비 중이에요.</p>`;
+    ${instHtml()}<p class="hint">알을 눌러 그날 문장을 공부해요. 말하기 시험까지 끝내면 병아리가 태어나서 울타리에 모여요. 흐린 알은 준비 중이에요.</p>`;
 }
 
 /* ---------- Day 화면 ---------- */
@@ -310,6 +356,7 @@ function dayTop(){
     <div class="seg" role="group" aria-label="학습 방식">
       <button data-mode="listen" aria-pressed="${mode==="listen"}">① 듣고 따라 말하기</button>
       <button data-mode="swap" aria-pressed="${mode==="swap"}">② 바꿔 말하기</button>
+      <button data-mode="quiz" aria-pressed="${mode==="quiz"}">랜덤 퀴즈</button>
       <button data-mode="test" aria-pressed="${mode==="test"}">③ 말하기 시험${t?" ✓":""}</button></div></header>`;
 }
 const rateBtns = `<div class="rate" role="group" aria-label="빠르기"><button data-rate="0.8" aria-pressed="${"${r8}"}">느리게</button><button data-rate="1" aria-pressed="${"${r1}"}">보통</button></div>`;
@@ -344,6 +391,46 @@ function swapView(){
         <div class="acts">${shown ? `<button class="play" id="again" aria-label="문장 듣기">▶</button>` : `<button class="btn" id="reveal">정답 듣기</button>`}${rateHtml()}</div>`
         : `<p class="step">위에서 단어를 하나 골라요</p><p class="ko">노란 칸의 말을 고른 단어로 바꿔서 말하는 연습이에요.</p><div class="acts">${rateHtml()}</div>`}
       </div></section>`;
+}
+
+/* ---------- 랜덤 퀴즈: 한글 7문장이 섞여 나오고 영어로 말해 본다 ---------- */
+let Q = null, qT = null;
+function qStart(){
+  clearInterval(qT); const o = D.rows.map((_,i)=>i);
+  for (let i=o.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [o[i],o[j]] = [o[j],o[i]]; }
+  Q = {q:o, done:0, open:false, t0:Date.now(), ok:0};
+  qT = setInterval(()=>{ const el = $("#qTime"); if (el && Q) el.textContent = ((Date.now()-Q.t0)/1000).toFixed(0)+"초"; },500);
+  render();
+}
+function qStop(){ clearInterval(qT); Q = null; }
+function quizView(){
+  const best = +(lsGet("nk-qbest-"+day)||0);
+  if (!Q) return `<section class="board"><div class="say"><p class="step">랜덤 퀴즈 · 문장 7개가 섞여서 나와요</p>
+      <p class="en">한글을 보고 영어로 말해 봐요!</p><p class="ko">${best ? `내 최고 기록 ${(best/1000).toFixed(0)}초` : "몇 초 만에 다 말할 수 있을까요?"}</p>
+      <div class="acts"><button class="btn" id="qGo">시작!</button></div></div></section>`;
+  const s = D.rows[Q.q[0]];
+  return `<section class="board"><div class="say"><p class="step">문제 ${Q.done+1} / ${D.rows.length} · <span id="qTime">${((Date.now()-Q.t0)/1000).toFixed(0)}초</span></p>
+      <p class="en">${esc(s.ko)}</p><p class="ko" style="color:var(--sub);font-weight:500">${esc(s.sit||"")}</p>
+      ${Q.open ? `<p class="en" style="color:var(--violet)">${esc(s.en)}</p>
+        <div class="acts"><button class="play" id="qPlay" aria-label="정답 듣기">▶</button><button class="btn ghost" id="qMiss">다시 나오게</button><button class="btn" id="qNext">맞혔어요 →</button></div>`
+      : `<div class="acts"><button class="btn" id="qShow">정답 보기</button></div>`}
+    </div></section><p class="hint">먼저 소리 내어 말하고 「정답 보기」를 눌러요. 틀리면 「다시 나오게」를 누르면 뒤에 또 나와요.</p>`;
+}
+function qDone(){
+  const ms = Date.now()-Q.t0, k = "nk-qbest-"+day, best = +(lsGet(k)||0), rec = !best || ms < best; if (rec) lsSet(k, String(ms));
+  qStop(); render(); if (typeof gSfx==="function") gSfx();
+  const o = document.createElement("div"); o.className = "hatch"; o.setAttribute("role","dialog");
+  o.innerHTML = `<div class="hatchbox"><div class="stage">
+      <svg viewBox="0 0 100 110" class="h-bot"><use href="#shellbot"/></svg>
+      <svg viewBox="0 0 100 110" class="h-chick"><g transform="translate(15 4) scale(.7)"><use href="#chick"/></g></svg>
+      <svg viewBox="0 0 100 110" class="h-bot"><use href="#shellbot"/></svg>
+      <svg viewBox="0 0 100 110" class="h-top"><use href="#shelltop"/></svg>
+      <svg viewBox="0 0 100 110" class="h-egg"><use href="#egg"/><path class="h-crack" d="M14 56 L26 48 L38 60 L50 46 L62 60 L74 48 L86 56" fill="none" stroke="#3A2A1F" stroke-width="3" stroke-linejoin="round"/></svg></div>
+    <p class="gmc" style="font-family:var(--f-display);font-size:clamp(28px,8vw,44px);white-space:nowrap;margin:0;color:var(--violet)">MISSION CLEAR!</p>
+    <div class="h-late"><h2>${(ms/1000).toFixed(0)}초 만에 다 말했어요!</h2><p>${rec ? "내 최고 기록이에요!" : `내 최고 기록은 ${(best/1000).toFixed(0)}초`}</p></div>
+    <div class="acts h-late"><button class="btn" id="qAgain">다시 하기</button><button class="btn ghost" id="qClose">닫기</button></div></div>`;
+  document.body.appendChild(o);
+  o.addEventListener("click", ev=>{ if (ev.target.closest("#qAgain")){ o.remove(); qStart(); } else if (ev.target.closest("#qClose")){ o.remove(); } });
 }
 
 /* ---------- ③ 말하기 시험(녹음·제출) ---------- */
@@ -422,10 +509,10 @@ function render(){
   if (day==null){ homeView(); return; }
   if (!D){ $("#app").innerHTML = dayTop() + `<p class="hint">불러오는 중…</p>`; return; }
   stop();
-  $("#app").innerHTML = dayTop() + `<main class="wrap" style="gap:12px">${mode==="listen" ? listenView() : mode==="swap" ? swapView() : testView()}</main>`;
+  $("#app").innerHTML = dayTop() + `<main class="wrap" style="gap:12px">${mode==="listen" ? listenView() : mode==="swap" ? swapView() : mode==="quiz" ? quizView() : testView()}</main>`;
 }
 async function openDay(d){
-  freeMic(); recs = {}; day = d; D = null; cur = 0; pickV = -1; shown = true; mode = "listen"; render();
+  freeMic(); qStop(); recs = {}; day = d; D = null; cur = 0; pickV = -1; shown = true; mode = "listen"; render();
   try{ const c = cache[d]; if (c && Date.now()-c.t < 50*60000) D = c; else { D = await api("day",{token,day:d}); D.t = Date.now(); cache[d] = D; } }
   catch(e){ toast("문장을 불러오지 못했어요."); location.hash = ""; return; }
   if (day===d) render();
@@ -437,17 +524,18 @@ function route(){
   if (h==="class"){ classView(); return; }
   const m = /^day-(\d+)$/.exec(h), d = m && +m[1];
   if (token && d && days.includes(d)){ if (d!==day) openDay(d); else render(); }
-  else { freeMic(); stop(); day = null; D = null; render(); }
+  else { freeMic(); qStop(); stop(); day = null; D = null; render(); }
 }
 addEventListener("hashchange", route);
 document.addEventListener("click", e=>{
   if (location.hash==="#teacher" || location.hash==="#class") return;
   const t = e.target, q = s => t.closest(s);
   let b;
+  if (q("#backT")){ freeMic(); stop(); token = null; lsSet("nk-token",null); lsSet("nk-trial",null); me = null; tests = {}; P = {heard:{},swap:{}}; day = null; D = null; location.hash = "teacher"; return; }
   if (q("#out")){ token = null; lsSet("nk-token",null); me = null; tests = {}; P = {heard:{},swap:{}}; location.hash = ""; render(); return; }
   if ((b=q("[data-day]")) && !b.disabled){ location.hash = "day-"+b.dataset.day; return; }
   if (q("[data-home]")){ location.hash = ""; return; }
-  if (b=q("[data-mode]")){ if (mr) return; mode = b.dataset.mode; cur = 0; pickV = -1; shown = true; render(); return; }
+  if (b=q("[data-mode]")){ if (mr) return; qStop(); mode = b.dataset.mode; cur = 0; pickV = -1; shown = true; render(); return; }
   if (b=q("[data-rate]")){ rate = +b.dataset.rate; lsSet("nk-rate",String(rate)); render(); return; }
   if (!D) return;
   if (b=q("[data-play]")){ const i = +b.dataset.play; play(akey(i,-1), b, ()=>{ P.heard[hk(i)] = Math.min((P.heard[hk(i)]||0)+1,3); saveSoon(); render(); }); return; }
@@ -456,6 +544,13 @@ document.addEventListener("click", e=>{
   if (b=q("[data-v]")){ pickV = +b.dataset.v; shown = false; render(); return; }
   if (q("#reveal")){ shown = true; P.swap[sk(cur,pickV)] = 1; saveSoon(); render(); play(akey(cur,pickV), $("#again")); return; }
   if (q("#again")){ play(akey(cur,pickV), $("#again")); return; }
+  if (q("#qGo")){ qStart(); return; }
+  if (Q){
+    if (q("#qShow")){ Q.open = true; render(); play(akey(Q.q[0],-1), $("#qPlay")); return; }
+    if (q("#qPlay")){ play(akey(Q.q[0],-1), $("#qPlay")); return; }
+    if (q("#qMiss")){ stop(); Q.q.push(Q.q.shift()); Q.open = false; render(); return; }
+    if (q("#qNext")){ stop(); Q.q.shift(); Q.done++; Q.open = false; if (Q.q.length) render(); else qDone(); return; }
+  }
   if (q("#recGo")){ recGo(); return; }
   if (q("#recStop")){ if (mr) mr.stop(); return; }
   if (q("#myPlay")){ stop(); const a = new Audio(recs[cur].url); audio = a; a.play().catch(()=>{}); return; }
@@ -499,7 +594,7 @@ const stName = {submitted:"새로 제출", pass:"통과", retry:"다시 요청"}
 function tRender(){
   const nameOf = {}; T.students.forEach(s=>nameOf[s.id] = s.name);
   const cnt = {}; T.tests.forEach(t=>cnt[t.student_id] = (cnt[t.student_id]||0)+1);
-  $("#app").innerHTML = `<header class="top">${brand("선생님 화면")}<div class="seg"><button id="tClass">전자칠판 수업 화면</button><button id="tRef">새로 고침</button><button id="tOut">로그아웃</button></div></header>
+  $("#app").innerHTML = `<header class="top">${brand("선생님 화면")}<div class="seg"><button id="tTry">학생 체험</button><button id="tClass">전자칠판 수업 화면</button><button id="tRef">새로 고침</button><button id="tOut">로그아웃</button></div></header>
     <section class="tbox"><div class="row"><h2>학생 ${T.students.length}명</h2><button class="link" id="tPins">${showPins ? "비번 가리기" : "비번 보기"}</button></div>
       <div class="row"><input class="field" id="tAddName" style="max-width:200px" maxlength="30" placeholder="학생 이름" aria-label="학생 이름">
         <input class="field" id="tAddPin" style="max-width:190px" maxlength="4" inputmode="numeric" placeholder="비번 4자리(비우면 자동)" aria-label="비밀번호 4자리"><button class="btn small" id="tAdd">학생 추가</button></div>
@@ -518,7 +613,8 @@ document.addEventListener("click", async e=>{
   if (location.hash!=="#teacher" || !T) return;
   const q = s => e.target.closest(s); let b;
   try{
-    if (q("#tClass")){ location.hash = "class"; }
+    if (q("#tTry")){ const r = await api("t_try",{jwt:await jwt()}); token = r.token; lsSet("nk-token",token); lsSet("nk-trial","1"); location.hash = ""; await boot(); toast("학생 화면 체험이에요. 끝나면 오른쪽 위 「선생님 화면으로」를 눌러요."); }
+    else if (q("#tClass")){ location.hash = "class"; }
     else if (q("#tPins")){ showPins = !showPins; tRender(); }
     else if (q("#tRef")){ await tLoad(); toast("새로 불러왔어요."); }
     else if (q("#tOut")){ tSignOut(); T = null; tLogin(""); }
@@ -596,25 +692,46 @@ function cRepeat(n){
 }
 // 낙낙게임: 한글 문장 7개가 섞여 나오고, 생각하는 시간만 잰다(정답을 누르면 멈추고 다음 문제에서 다시 간다).
 let G = null, gT = null, actx = null;
-const gBest = d => +(lsGet("nk-best-"+d)||0);
+const gRec = {};               // Day별 기록 {list, names}
+let gName = "", gEdit = null;
+const gList = () => (gRec[C.day] && gRec[C.day].list) || [];
+const gSort = () => gList().sort((a,b)=>a.ms-b.ms);
+async function gLoad(){
+  const d = C.day; if (!d || gRec[d]) return;
+  try{ const r = await api("t_game_list",{jwt:await jwt(), day:d}); gRec[d] = r; if (C.day===d && C.mode==="game" && !G && location.hash==="#class") classRender(); }
+  catch(e){ if (e.status===401){ tSignOut(); tLogin("다시 로그인해 주세요."); } else toast("기록을 불러오지 못했어요."); }
+}
 const gFmt = ms => (ms/1000).toFixed(1)+"초";
 const gNow = () => G.acc + (G.t0 ? Date.now()-G.t0 : 0);
 function gReset(){ clearInterval(gT); G = null; document.querySelectorAll(".hatch,.conf").forEach(x=>x.remove()); }
 function gStart(){
+  const typed = $("#gNameIn") ? $("#gNameIn").value.trim() : "", name = typed || gName;
+  if (!name || name.length > 30 || /[%_\\]/.test(name)){ toast("이름을 고르거나 써 주세요."); return; }
+  gName = name; gEdit = null;
   gReset(); cStop(); const o = D.rows.map((_,i)=>i);
   for (let i=o.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [o[i],o[j]] = [o[j],o[i]]; }
-  G = {q:o, done:0, acc:0, t0:Date.now(), open:false};
+  G = {q:o, done:0, acc:0, t0:Date.now(), open:false, name};
   gT = setInterval(()=>{ const el = $("#gTime"); if (el && G) el.textContent = gFmt(gNow()); },100);
   classRender();
 }
 function gHtml(){
-  const best = gBest(C.day);
-  if (!G) return `<section class="cstage"><p class="gq">낙낙게임 · Day ${C.day}</p>
-    <p class="ko">한글 문장 7개가 섞여서 나와요. 영어로 먼저 말하는 사람이 이겨요!</p>
-    <p class="step">${best ? `우리 반 최고 기록 ${gFmt(best)}` : "아직 기록이 없어요. 첫 기록을 만들어 봐요!"}</p>
-    <div class="acts"><button class="btn" id="gStart">시작!</button></div></section>`;
+  if (!G){
+    const R = gRec[C.day], L = gSort();
+    if (!R) gLoad();
+    return `<section class="cstage gintro"><p class="gq">낙낙게임 · Day ${C.day}</p>
+      <p class="step">누가 할까요? 이름을 고르고 시작해요. 한글 문장 7개를 영어로 빨리 말하면 돼요!</p>
+      <div class="gnames">${(R ? R.names : []).map(n=>`<button data-gn="${esc(n)}" aria-pressed="${n===gName}">${esc(n)}</button>`).join("")}</div>
+      <div class="acts"><input class="field" id="gNameIn" maxlength="30" placeholder="이름 직접 쓰기" aria-label="이름 직접 쓰기"><button class="btn" id="gStart">시작!</button></div>
+      ${!R ? `<p class="step">기록을 불러오는 중…</p>` : L.length ? `<div class="grec"><table><tr><th>등수</th><th>이름</th><th>기록</th><th>날짜</th><th></th></tr>
+        ${L.map((r,k)=>gEdit===r.id
+          ? `<tr><td>${k+1}등</td><td><input class="field" id="gEName" maxlength="30" aria-label="이름"></td><td><input class="field" id="gESec" inputmode="decimal" aria-label="기록(초)" style="max-width:5em"> 초</td><td></td>
+              <td><button class="btn" id="gESave">저장</button> <button class="btn ghost" id="gECancel">취소</button></td></tr>`
+          : `<tr><td>${k+1}등</td><td><b>${esc(r.name)}</b></td><td>${gFmt(r.ms)}</td><td>${fmt(r.created_at).split(" ")[0]}</td>
+              <td><button class="btn ghost" data-ge="${r.id}">수정</button> <button class="link" data-gd="${r.id}">삭제</button></td></tr>`).join("")}</table></div>`
+        : `<p class="step">아직 기록이 없어요. 첫 기록을 만들어 봐요!</p>`}</section>`;
+  }
   const s = D.rows[G.q[0]], n = D.rows.length;
-  return `<section class="cstage"><div class="acts"><p class="step">문제 ${G.done+1} / ${n}</p><span class="gtime" id="gTime">${gFmt(gNow())}</span></div>
+  return `<section class="cstage"><div class="acts"><p class="step">${esc(G.name)} · 문제 ${G.done+1} / ${n}</p><span class="gtime" id="gTime">${gFmt(gNow())}</span></div>
     <p class="gq">${esc(s.ko)}</p><p class="sit">${esc(s.sit||"")}</p>
     ${G.open ? `<p class="en gans">${esc(s.en)}</p><div class="acts"><button class="play" id="gPlay" aria-label="정답 듣기">▶</button><button class="btn" id="gNext">${G.done+1<n ? "다음 문제 →" : "끝!"}</button></div>`
              : `<div class="acts"><button class="btn" id="gOk">정답!</button>${G.q.length>1 ? `<button class="btn ghost" id="gSkip">나중에 다시</button>` : ""}</div>`}</section>`;
@@ -631,7 +748,13 @@ function gSfx(){
   }catch(e){}
 }
 function gClear(){
-  clearInterval(gT); const ms = G.acc, best = gBest(C.day), rec = !best || ms < best; if (rec) lsSet("nk-best-"+C.day, String(ms));
+  clearInterval(gT); const ms = Math.max(100, Math.round(G.acc)), name = G.name, d = C.day, L = gList();
+  const best = L.length ? Math.min(...L.map(r=>r.ms)) : 0, rank = 1 + L.filter(r=>r.ms < ms).length;
+  const row = {id:null, name, ms, created_at:new Date().toISOString()};
+  if (gRec[d]) gRec[d].list.push(row);
+  // 기록은 자동으로 서버에 남긴다. 실패하면 화면에 알려 다시 저장할 수 있게 지운다.
+  jwt().then(j=>api("t_game_add",{jwt:j, day:d, name, ms})).then(r=>{ row.id = r.id; if (C.day===d && C.mode==="game" && !G && !document.querySelector(".hatch")) classRender(); })
+    .catch(()=>{ if (gRec[d]) gRec[d].list = gRec[d].list.filter(x=>x!==row); toast(`${name} 기록을 저장하지 못했어요. 인터넷을 확인해 주세요.`); if (C.day===d && C.mode==="game" && !G) classRender(); });
   G = null; classRender(); gSfx();
   const o = document.createElement("div"); o.className = "hatch"; o.setAttribute("role","dialog");
   o.innerHTML = `<div class="hatchbox gclear"><div class="stage">
@@ -641,7 +764,7 @@ function gClear(){
       <svg viewBox="0 0 100 110" class="h-top"><use href="#shelltop"/></svg>
       <svg viewBox="0 0 100 110" class="h-egg"><use href="#egg"/><path class="h-crack" d="M14 56 L26 48 L38 60 L50 46 L62 60 L74 48 L86 56" fill="none" stroke="#3A2A1F" stroke-width="3" stroke-linejoin="round"/></svg></div>
     <p class="gmc">MISSION CLEAR!</p>
-    <div class="h-late"><h2>미션 클리어! Day ${C.day} · ${gFmt(ms)}</h2><p>${rec ? "새 최고 기록이에요!" : `최고 기록은 ${gFmt(best)}`}</p></div>
+    <div class="h-late"><h2>${esc(name)} · ${gFmt(ms)} · ${rank}등!</h2><p>${!best || ms < best ? "새 최고 기록이에요!" : `Day ${d} 최고 기록은 ${gFmt(best)}`}</p></div>
     <div class="acts h-late"><button class="btn" id="gAgain">다시 하기</button><button class="btn ghost" id="gClose">닫기</button></div></div>`;
   document.body.appendChild(o);
   const cols = ["#D8483E","#FFC93C","#2FA88A","#FFFFFF","#F29C94"];
@@ -665,6 +788,17 @@ document.addEventListener("click", e=>{
   if (!D) return;
   if (q("#gStart") || q("#gAgain")){ gStart(); return; }
   if (q("#gClose")){ gReset(); classRender(); return; }
+  if (C.mode==="game" && !G){
+    if (b=q("[data-gn]")){ gName = gName===b.dataset.gn ? "" : b.dataset.gn; classRender(); return; }
+    if (b=q("[data-ge]")){ const r = gList().find(x=>x.id===b.dataset.ge); if (!r) return; gEdit = r.id; classRender(); $("#gEName").value = r.name; $("#gESec").value = (r.ms/1000).toFixed(1); return; }
+    if (q("#gECancel")){ gEdit = null; classRender(); return; }
+    if (q("#gESave")){ const r = gList().find(x=>x.id===gEdit), name = $("#gEName").value.trim(), ms = Math.round(parseFloat($("#gESec").value)*1000);
+      if (!r) return; if (!name || !(ms>=100 && ms<=3600000)){ toast("이름과 기록(초)을 다시 확인해 주세요."); return; }
+      jwt().then(j=>api("t_game_edit",{jwt:j, id:r.id, name, ms})).then(()=>{ r.name = name; r.ms = ms; gEdit = null; classRender(); toast("기록을 고쳤어요."); }).catch(()=>toast("고치지 못했어요. 다시 해 주세요.")); return; }
+    if (b=q("[data-gd]")){ const id = b.dataset.gd; if (id==="null") return;
+      if (!b.dataset.sure){ b.dataset.sure = "1"; b.textContent = "정말 삭제"; return; }
+      jwt().then(j=>api("t_game_del",{jwt:j, id})).then(()=>{ gRec[C.day].list = gList().filter(x=>x.id!==id); classRender(); toast("기록을 지웠어요."); }).catch(()=>toast("지우지 못했어요. 다시 해 주세요.")); return; }
+  }
   if (G){
     if (q("#gOk")){ G.acc = gNow(); G.t0 = 0; G.open = true; classRender(); play(akey(G.q[0],-1), $("#gPlay")); return; }
     if (q("#gPlay")){ play(akey(G.q[0],-1), $("#gPlay")); return; }
