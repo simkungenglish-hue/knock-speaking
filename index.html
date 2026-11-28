@@ -168,6 +168,38 @@ th{font-size:13px;color:var(--sub)}
 .listen audio{width:100%;height:36px}
 .scroll{overflow-x:auto}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;z-index:80;max-width:90vw}
+/* 선생님 현황판(격자) */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.tcard{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px;display:grid;grid-template-rows:auto auto 1fr auto;gap:10px;min-width:0}
+.tcard.new{border-color:#3B82C4}
+.tcard h3{margin:0;font-family:var(--f-display);font-weight:400;font-size:22px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.tcard h3 small{font-family:var(--f-body);font-size:13px;color:var(--sub);font-weight:700}
+.tcard .meta{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.tcard .meta span{background:var(--bg);border-radius:999px;padding:2px 9px}
+.dgrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;align-content:start}
+.dc{aspect-ratio:1;border:0;border-radius:8px;font-size:11px;font-weight:700;padding:0;display:grid;place-items:center;background:var(--bg);color:var(--sub);min-width:0}
+.dc[data-s="part"]{background:var(--slot);color:var(--ink)}
+.dc[data-s="ready"]{background:var(--play);color:var(--play-ink)}
+.dc[data-s="submitted"]{background:#3B82C4;color:#fff}
+.dc[data-s="pass"]{background:var(--ok);color:#fff}
+.dc[data-s="retry"]{background:var(--violet);color:#fff}
+.dc:disabled{cursor:default}
+.tcard .acts{justify-content:flex-start}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--sub);align-items:center}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;background:var(--bg)}
+.tq{display:flex;flex-wrap:wrap;gap:8px}
+.tq button{border:2px solid #3B82C4;background:var(--panel);border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px}
+.tmod{position:fixed;inset:0;z-index:70;background:rgba(35,28,26,.6);display:grid;place-items:center;padding:16px}
+.tmodbox{background:var(--panel);border-radius:22px;padding:20px;width:min(860px,100%);max-height:92vh;overflow:auto;display:grid;gap:12px}
+.tmodbox h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:24px}
+.tmodbox .quick{display:flex;flex-wrap:wrap;gap:6px}
+.tmodbox .quick button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 10px;font-size:13px}
+.danger{color:var(--violet)!important;font-weight:700}
+/* 학생 앱: 선생님 메시지 */
+.tmsg{background:var(--panel);border:2px solid var(--ok);border-radius:18px;padding:12px 16px;display:grid;gap:6px}
+.tmsg h3{margin:0;font-family:var(--f-display);font-weight:400;font-size:20px}
+.tmsg p{margin:0;font-size:15px}
+.tmsg p b{font-family:var(--f-display);font-weight:400}
 /* 앱으로 설치 */
 .inst{background:var(--panel);border:2px dashed var(--violet);border-radius:18px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .inst img{width:44px;height:44px;border-radius:12px;flex:none}
@@ -336,11 +368,28 @@ function joinView(msg){
 function slotSvg(d, hatched){
   return hatched ? `<svg viewBox="-6 -4 112 118" aria-hidden="true"><use href="#chick"/></svg>` : `<svg viewBox="0 0 100 110" aria-hidden="true"><use href="#egg"/></svg>`;
 }
+const msgKey = t => `${t.day}|${t.status}|${t.note||""}`;
+const msgList = () => Object.values(tests).filter(t=>t.status==="pass" || t.status==="retry").sort((a,b)=>String(b.marked_at||"").localeCompare(String(a.marked_at||"")));
+function msgBox(){
+  const L = msgList().slice(0,3); if (!L.length) return "";
+  return `<section class="tmsg"><h3>💌 선생님 메시지</h3>${L.map(t=>`<p><b>Day ${t.day}</b> · ${t.status==="pass" ? (t.note ? "" : "통과!") : "다시 녹음해 주세요."} ${esc(t.note||"")}</p>`).join("")}</section>`;
+}
+function msgPop(){
+  let seen = {}; try{ seen = JSON.parse(lsGet("nk-seen-"+me)||"{}"); }catch(e){}
+  const N = msgList().filter(t=>!seen[msgKey(t)]); if (!N.length || document.querySelector(".hatch")) return;
+  N.forEach(t=>seen[msgKey(t)] = 1); lsSet("nk-seen-"+me, JSON.stringify(seen));
+  const pass = N.some(t=>t.status==="pass"), o = document.createElement("div"); o.className = "hatch"; o.setAttribute("role","dialog");
+  o.innerHTML = `<div class="hatchbox"><svg viewBox="-6 -4 112 118" style="width:110px;height:120px" aria-hidden="true"><use href="#chick"/></svg>
+    <h2>${pass ? "통과했어요! 🎉" : "선생님이 불러요!"}</h2>${N.map(t=>`<p><b>Day ${t.day}</b> · ${t.status==="pass" ? (t.note ? esc(t.note) : "통과!") : "다시 녹음해 주세요"+(t.note ? "<br>"+esc(t.note) : "")}</p>`).join("")}
+    <button class="btn" id="msgOk">확인</button></div>`;
+  document.body.appendChild(o); if (pass && typeof gSfx==="function") gSfx();
+  o.querySelector("#msgOk").addEventListener("click",()=>o.remove());
+}
 function homeView(){
   const got = Object.keys(tests).length;
   $("#app").innerHTML = `<header class="top">${brand("스텔라의 심쿵영어 · 듣고, 따라 말하고, 바꿔 말해요")}
       <div class="seg"><span class="who">${esc(me)} 친구</span>${lsGet("nk-trial") ? `<button class="btn small" id="backT">선생님 화면으로</button>` : `<button class="link" id="out">다른 이름으로</button>`}</div></header>
-    ${got>=TOTAL ? `<div class="done-all">병아리 30마리를 다 모았어요! 낙낙회화 끝!</div>` : ""}
+    ${got>=TOTAL ? `<div class="done-all">병아리 30마리를 다 모았어요! 낙낙회화 끝!</div>` : ""}${msgBox()}
     <section class="coop"><div class="coophead"><h2>병아리 울타리</h2><b>${got} / ${TOTAL}마리</b></div>
       <div class="slots">${Array.from({length:TOTAL},(_,k)=>{ const d=k+1, t=tests[d], on=days.includes(d);
         return `<button class="slotb${t?" has":""}" data-day="${d}" ${on?"":"disabled"} aria-label="Day ${d}${t?" 병아리":on?" 알":" 준비 중"}">
@@ -506,7 +555,7 @@ function hatch(){
 /* ---------- 그리기·이동 ---------- */
 function render(){
   if (!token){ joinView(); return; }
-  if (day==null){ homeView(); return; }
+  if (day==null){ homeView(); msgPop(); return; }
   if (!D){ $("#app").innerHTML = dayTop() + `<p class="hint">불러오는 중…</p>`; return; }
   stop();
   $("#app").innerHTML = dayTop() + `<main class="wrap" style="gap:12px">${mode==="listen" ? listenView() : mode==="swap" ? swapView() : mode==="quiz" ? quizView() : testView()}</main>`;
@@ -590,24 +639,50 @@ async function tLoad(j){
   tRender();
 }
 const fmt = s => { const d = new Date(s); return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const stName = {submitted:"새로 제출", pass:"통과", retry:"다시 요청"};
-function tRender(){
-  const nameOf = {}; T.students.forEach(s=>nameOf[s.id] = s.name);
-  const cnt = {}; T.tests.forEach(t=>cnt[t.student_id] = (cnt[t.student_id]||0)+1);
-  $("#app").innerHTML = `<header class="top">${brand("선생님 화면")}<div class="seg"><button id="tTry">학생 체험</button><button id="tClass">전자칠판 수업 화면</button><button id="tRef">새로 고침</button><button id="tOut">로그아웃</button></div></header>
-    <section class="tbox"><div class="row"><h2>학생 ${T.students.length}명</h2><button class="link" id="tPins">${showPins ? "비번 가리기" : "비번 보기"}</button></div>
-      <div class="row"><input class="field" id="tAddName" style="max-width:200px" maxlength="30" placeholder="학생 이름" aria-label="학생 이름">
-        <input class="field" id="tAddPin" style="max-width:190px" maxlength="4" inputmode="numeric" placeholder="비번 4자리(비우면 자동)" aria-label="비밀번호 4자리"><button class="btn small" id="tAdd">학생 추가</button></div>
-      ${T.students.length ? `<div class="scroll"><table><tr><th>이름</th><th>비번</th><th>병아리</th><th></th></tr>
-      ${T.students.map(s=>`<tr><td>${esc(s.name)}</td><td><b data-pinof="${s.id}">${showPins ? esc(s.pin) : "••••"}</b></td><td>${cnt[s.id]||0}마리</td>
-        <td><button class="btn small ghost" data-tpin="${s.id}">비번 바꾸기</button> <button class="link" data-trm="${s.id}">지우기</button></td></tr>`).join("")}</table></div>` : `<p class="hint">아직 등록한 학생이 없어요.</p>`}
-      <p class="hint">학생은 이 주소에서 이름과 비번 4자리로 들어와요. 잊어버리면 「비번 바꾸기」로 새로 정해 주세요. 올라와 있는 Day: ${T.days.join(", ")||"없음"}</p></section>
-    <section class="tbox"><h2>제출된 녹음 ${T.tests.length}건</h2>
-      ${T.tests.length ? `<div class="scroll"><table><tr><th>학생</th><th>Day</th><th>제출</th><th>상태</th><th></th></tr>
-      ${T.tests.map(t=>`<tr><td>${esc(nameOf[t.student_id]||"?")}</td><td>Day ${t.day}</td><td>${fmt(t.submitted_at)}</td><td>${stName[t.status]}${t.note?" · "+esc(t.note):""}</td>
-        <td><button class="btn small" data-tplay="${t.student_id}|${t.day}">듣기</button></td></tr>`).join("")}</table></div>` : `<p class="hint">아직 제출된 녹음이 없어요. 학생이 말하기 시험을 내면 여기에 나타나요.</p>`}
-      <div id="tPanel"></div></section>`;
+// 학생 × Day 상태: 없음 / 듣기 중 / 시험 볼 수 있음 / 새로 제출 / 통과 / 다시 요청
+function dayState(sid, d){
+  const t = T.tests.find(x=>x.student_id===sid && x.day===d); if (t) return t.status;
+  const p = (T.progress.find(x=>x.student_id===sid)||{}).data || {}, h = p.heard || {};
+  const n = [0,1,2,3,4,5,6].reduce((a,i)=>a+Math.min(h[d+"-"+i]||0,3),0);
+  return n>=21 ? "ready" : n>0 || Object.keys(p.swap||{}).some(k=>k.startsWith(d+"-")) ? "part" : "";
 }
+const dsName = {"":"아직", part:"듣기 중", ready:"시험 볼 수 있음", submitted:"새로 제출", pass:"통과", retry:"다시 요청"};
+function tRender(){
+  const S = T.students.slice().sort((a,b)=>(a.name==="선생님체험")-(b.name==="선생님체험") || a.name.localeCompare(b.name,"ko"));
+  const newT = T.tests.filter(t=>t.status==="submitted"), nameOf = {}; T.students.forEach(s=>nameOf[s.id] = s.name);
+  $("#app").innerHTML = `<header class="top">${brand("선생님 화면")}<div class="seg"><button id="tTry">학생 체험</button><button id="tClass">전자칠판 수업 화면</button><button id="tRef">새로 고침</button><button id="tOut">로그아웃</button></div></header>
+    <section class="tbox"><div class="row"><h2>확인할 녹음 ${newT.length}건</h2>${newT.length ? "" : `<span class="hint">새로 낸 녹음이 없어요.</span>`}</div>
+      ${newT.length ? `<div class="tq">${newT.map(t=>`<button data-tday="${t.student_id}|${t.day}">${esc(nameOf[t.student_id]||"?")} · Day ${t.day} · ${fmt(t.submitted_at)}</button>`).join("")}</div>` : ""}</section>
+    <section class="tbox"><div class="row"><h2>학생 ${S.length}명 학습 현황</h2><button class="link" id="tPins">${showPins ? "비번 가리기" : "비번 보기"}</button>
+        <span style="margin-left:auto" class="row"><input class="field" id="tAddName" style="max-width:170px" maxlength="30" placeholder="학생 이름" aria-label="학생 이름">
+        <input class="field" id="tAddPin" style="max-width:150px" maxlength="4" inputmode="numeric" placeholder="비번(비우면 자동)" aria-label="비밀번호 4자리"><button class="btn small" id="tAdd">학생 추가</button></span></div>
+      <div class="legend">${["part","ready","submitted","pass","retry",""].map(k=>`<span><i style="background:${{part:"var(--slot)",ready:"var(--play)",submitted:"#3B82C4",pass:"var(--ok)",retry:"var(--violet)","":"var(--bg)"}[k]};border:1px solid var(--line)"></i>${dsName[k]}</span>`).join("")}<span>· 칸을 누르면 듣기·통과·다시 요청·학습 지우기</span></div>
+      ${S.length ? `<div class="tgrid">${S.map(s=>{
+        const st = Array.from({length:TOTAL},(_,k)=>dayState(s.id,k+1)), cnt = k => st.filter(x=>x===k).length;
+        return `<article class="tcard${cnt("submitted")?" new":""}"><h3>${esc(s.name)}<small>병아리 ${cnt("submitted")+cnt("pass")+cnt("retry")}/${TOTAL}</small></h3>
+          <div class="meta"><span>통과 ${cnt("pass")}</span><span>새 제출 ${cnt("submitted")}</span><span>다시 요청 ${cnt("retry")}</span><span>비번 <b data-pinof="${s.id}">${showPins ? esc(s.pin) : "••••"}</b></span></div>
+          <div class="dgrid">${st.map((x,k)=>`<button class="dc" data-s="${x}" data-tday="${s.id}|${k+1}" ${x?"":"disabled"} title="Day ${k+1} · ${dsName[x]}">${k+1}</button>`).join("")}</div>
+          <div class="acts"><button class="btn small ghost" data-tpin="${s.id}">비번 바꾸기</button><button class="link" data-trm="${s.id}">학생 지우기</button></div></article>`; }).join("")}</div>`
+        : `<p class="hint">아직 등록한 학생이 없어요. 위에서 이름을 넣고 「학생 추가」를 눌러요.</p>`}
+      <p class="hint">학생은 이름과 비번 4자리로 들어와요. 잊어버리면 「비번 바꾸기」로 새로 정해 주세요. 올라와 있는 Day ${T.days.length}개.</p></section>`;
+}
+// 칸 하나(학생·Day)를 여는 창: 녹음 듣기 · 통과/다시 요청 + 학생에게 갈 메시지 · 학습 지우기
+async function tOpenDay(sid, d){
+  const nm = T.students.find(s=>s.id===sid)?.name || "", t = T.tests.find(x=>x.student_id===sid && x.day===d), st = dayState(sid, d);
+  tOpen = {sid, day:d};
+  const o = document.createElement("div"); o.className = "tmod"; o.id = "tMod";
+  o.innerHTML = `<div class="tmodbox" role="dialog" aria-label="${esc(nm)} Day ${d}"><div class="row"><h2>${esc(nm)} · Day ${d}</h2><span class="hint">${dsName[st]}${t&&t.note?" · "+esc(t.note):""}</span><button class="btn small ghost" id="tModX" style="margin-left:auto">닫기</button></div>
+    <div id="tModBody">${t ? `<p class="hint">녹음을 불러오는 중…</p>` : `<p class="hint">아직 말하기 시험을 내지 않았어요. ${st==="ready"?"듣기 21개를 다 채워서 시험을 볼 수 있어요.":"듣기·바꿔 말하기를 하는 중이에요."}</p>`}</div>
+    ${t ? `<div class="quick">${["통과! 아주 잘했어요 👏","발음이 정말 좋아요!","목소리를 조금 더 크게 해 볼까요?","끝까지 또박또박 다시 말해 봐요."].map(x=>`<button data-tq="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+      <div class="row"><input class="field" id="tNote" maxlength="200" placeholder="학생 앱에 보낼 메시지(선택)" aria-label="학생에게 보낼 메시지" style="flex:1 1 260px"><button class="btn small" data-tmark="pass">통과 + 메시지 보내기</button><button class="btn small ghost" data-tmark="retry">다시 녹음 요청</button></div>` : ""}
+    <div class="row" style="border-top:2px dashed var(--line);padding-top:10px"><span class="hint">이 Day를 처음부터 다시 하게 하려면</span><button class="link danger" id="tDayDel">학습 지우기(녹음·진도 삭제)</button></div></div>`;
+  document.body.appendChild(o);
+  if (t) $("#tNote").value = t.note || "";
+  if (t){ try{ const r = await api("t_play",{jwt:await jwt(), student_id:sid, day:d}); const box = $("#tModBody"); if (!box) return;
+      box.innerHTML = `<div class="listen">${r.urls.map((u,i)=>`<div><span><b>${i+1}. ${esc(r.rows[i]?.en||"")}</b><br>${esc(r.rows[i]?.ko||"")}</span><audio controls preload="none" src="${esc(u||"")}"></audio></div>`).join("")}</div>`; }
+    catch(e){ const box = $("#tModBody"); if (box) box.innerHTML = `<p class="msg">녹음을 불러오지 못했어요. 닫고 다시 눌러 주세요.</p>`; } }
+}
+const tCloseMod = () => { const m = $("#tMod"); if (m) m.remove(); tOpen = null; };
 const rnd4 = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4,"0");
 document.addEventListener("click", async e=>{
   if (location.hash!=="#teacher" || !T) return;
@@ -622,13 +697,13 @@ document.addEventListener("click", async e=>{
     else if (b=q("[data-tpin]")){ const cell = $(`[data-pinof="${b.dataset.tpin}"]`), inp = cell.querySelector("input");
       if (inp){ const r = await api("t_pin",{jwt:await jwt(), student_id:b.dataset.tpin, pin:inp.value}); await tLoad(); toast(`비번을 ${r.pin}(으)로 바꿨어요.`); }
       else { cell.innerHTML = `<input class="field" style="width:90px" maxlength="4" inputmode="numeric" aria-label="새 비밀번호 4자리">`; cell.firstChild.value = rnd4(); cell.firstChild.select(); b.textContent = "저장"; b.classList.remove("ghost"); } }
-    else if (b=q("[data-tplay]")){ const [sid,d] = b.dataset.tplay.split("|"); const r = await api("t_play",{jwt:await jwt(), student_id:sid, day:+d}); tOpen = {sid, day:+d};
-      const t = T.tests.find(x=>x.student_id===sid && x.day===+d), nm = T.students.find(s=>s.id===sid)?.name || "";
-      $("#tPanel").innerHTML = `<h2 style="margin-top:8px">${esc(nm)} · Day ${d}</h2><div class="listen">${r.urls.map((u,i)=>`<div><span><b>${i+1}. ${esc(r.rows[i]?.en||"")}</b><br>${esc(r.rows[i]?.ko||"")}</span><audio controls preload="none" src="${esc(u||"")}"></audio></div>`).join("")}</div>
-        <div class="row"><input class="field" id="tNote" style="max-width:340px" maxlength="200" placeholder="학생에게 보일 한마디(선택)" aria-label="한마디"><button class="btn small" data-tmark="pass">통과</button><button class="btn small ghost" data-tmark="retry">다시 녹음 요청</button></div>`;
-      $("#tNote").value = t?.note || ""; $("#tPanel").scrollIntoView({behavior:"smooth",block:"nearest"}); }
-    else if ((b=q("[data-tmark]")) && tOpen){ await api("t_mark",{jwt:await jwt(), student_id:tOpen.sid, day:tOpen.day, status:b.dataset.tmark, note:$("#tNote").value}); toast(b.dataset.tmark==="pass"?"통과로 표시했어요.":"다시 녹음을 요청했어요."); tOpen = null; await tLoad(); }
-    else if (b=q("[data-trm]")){ if (b.dataset.sure){ await api("t_remove",{jwt:await jwt(), student_id:b.dataset.trm}); await tLoad(); toast("학생과 녹음을 지웠어요."); } else { b.dataset.sure = "1"; b.textContent = "정말 지우기(녹음도 삭제)"; } }
+    else if (q("#tModX") || e.target.id==="tMod"){ tCloseMod(); }
+    else if ((b=q("[data-tday]")) && !b.disabled){ const [sid,d] = b.dataset.tday.split("|"); tCloseMod(); await tOpenDay(sid, +d); }
+    else if (b=q("[data-tq]")){ $("#tNote").value = b.dataset.tq; }
+    else if ((b=q("#tDayDel")) && tOpen){ if (!b.dataset.sure){ b.dataset.sure = "1"; b.textContent = "정말 지우기 — 이 Day 녹음과 진도가 사라져요"; return; }
+      await api("t_day_del",{jwt:await jwt(), student_id:tOpen.sid, day:tOpen.day}); tCloseMod(); await tLoad(); toast("이 Day 학습을 지웠어요. 학생은 처음부터 다시 해요."); }
+    else if ((b=q("[data-tmark]")) && tOpen){ await api("t_mark",{jwt:await jwt(), student_id:tOpen.sid, day:tOpen.day, status:b.dataset.tmark, note:$("#tNote").value}); toast(b.dataset.tmark==="pass"?"통과! 학생 앱에 메시지를 보냈어요.":"다시 녹음을 요청했어요. 학생 앱에 알려 줘요."); tCloseMod(); await tLoad(); }
+    else if (b=q("[data-trm]")){ if (b.dataset.sure){ await api("t_remove",{jwt:await jwt(), student_id:b.dataset.trm}); await tLoad(); toast("학생과 녹음을 지웠어요."); } else { b.dataset.sure = "1"; b.textContent = "정말 학생 지우기(녹음·기록 모두 삭제)"; } }
   }catch(err){ toast(err.message==="pin" ? "비번은 숫자 4자리로 써 주세요." : err.message==="name" ? "학생 이름을 써 주세요." : err.message==="dup" ? "같은 이름의 학생이 이미 있어요. 이름 뒤에 A·B를 붙여 주세요." : "처리하지 못했어요. 다시 해 주세요."); }
 });
 /* ---------- 전자칠판 수업 화면 (#class) ---------- */
