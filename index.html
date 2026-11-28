@@ -10,21 +10,24 @@
 <style>
 /* 레이아웃: 첫 화면은 알 30개가 놓인 울타리 하나. 알을 누르면 그 Day의 ①듣기 ②바꿔 말하기 ③말하기 시험이 한 화면씩 열린다. */
 :root{
-  --bg:#EFE9FB; --panel:#FFFFFF; --ink:#2E2545; --sub:#6A6088; --line:#D9CFF0;
-  --play:#FFD23F; --play-ink:#2E2545; --violet:#7B5BD6; --violet-soft:#E2D8FA; --slot:#FFF1B8; --ok:#2FA88A; --ok-soft:#D6F3EA;
+  /* 교재 표지 색. --violet 은 이름만 예전 것이고 지금은 표지의 빨강(강조색)이다. */
+  --bg:#F7F2E9; --panel:#FFFFFF; --ink:#231C1A; --sub:#75645E; --line:#EAD8D0;
+  --play:#FFC93C; --play-ink:#231C1A; --violet:#D8483E; --violet-soft:#FBE2DD; --slot:#FFEBA8; --ok:#2FA88A; --ok-soft:#D6F3EA;
   --rec:#E5484D; --grass:#D5F0C6; --wood:#C99A62; --shell:#FFFDF6;
   --f-display:"Jua","Malgun Gothic",sans-serif; --f-body:"Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){ :root{
-  --bg:#1D1830; --panel:#2A2342; --ink:#F1ECFF; --sub:#B4A9D6; --line:#43396A;
-  --violet:#A98CF5; --violet-soft:#3A3060; --slot:#5A4A1E; --ok:#5FD3B3; --ok-soft:#1F4A40;
+  --bg:#201614; --panel:#2E201D; --ink:#FBEFEA; --sub:#CDB3AB; --line:#553A34;
+  --violet:#E25D52; --violet-soft:#57302B; --slot:#5A4A1E; --ok:#5FD3B3; --ok-soft:#1F4A40;
   --rec:#FF6B6F; --grass:#27432E; --wood:#8A6A42; --shell:#F4EFE2; color-scheme:dark } }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;
-  padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;position:relative;
+  padding:calc(24px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+body::before{content:"";position:absolute;top:0;left:0;right:0;height:11px;
+  background:linear-gradient(135deg,var(--violet) 25%,transparent 25%) 0 0/22px 22px,linear-gradient(225deg,var(--violet) 25%,transparent 25%) 0 0/22px 22px}
 .wrap{max-width:1180px;margin:0 auto;display:grid;gap:14px}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -76,8 +79,8 @@ button{cursor:pointer}
 .ko{margin:4px 0 0;font-weight:700}
 .sit{margin:4px 0 0;font-size:13px;color:var(--sub)}
 .foot{display:flex;align-items:center;gap:10px}
-.play{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:var(--play);color:var(--play-ink);font-size:20px;display:grid;place-items:center;box-shadow:0 3px 0 rgba(46,37,69,.25)}
-.play:active,.play.on{transform:translateY(2px);box-shadow:0 1px 0 rgba(46,37,69,.25)}
+.play{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:var(--play);color:var(--play-ink);font-size:20px;display:grid;place-items:center;box-shadow:0 3px 0 rgba(35,28,26,.25)}
+.play:active,.play.on{transform:translateY(2px);box-shadow:0 1px 0 rgba(35,28,26,.25)}
 .dots{display:flex;gap:6px;align-items:center}
 .dot{width:20px;height:24px;border-radius:50%/60% 60% 40% 40%;border:2px solid var(--line);background:transparent}
 .dot.on{background:var(--play);border-color:var(--play)}
@@ -114,7 +117,7 @@ button{cursor:pointer}
 .slot.hide{color:transparent;position:relative;min-width:3ch}
 .slot.hide::after{content:"?";color:var(--ink);position:absolute;inset:0;text-align:center}
 .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
-.btn{border:0;border-radius:999px;padding:12px 22px;font-weight:700;font-size:16px;background:var(--play);color:var(--play-ink);box-shadow:0 3px 0 rgba(46,37,69,.25)}
+.btn{border:0;border-radius:999px;padding:12px 22px;font-weight:700;font-size:16px;background:var(--play);color:var(--play-ink);box-shadow:0 3px 0 rgba(35,28,26,.25)}
 .btn.ghost{background:var(--violet-soft);color:var(--ink);box-shadow:none}
 .btn.rec{background:var(--rec);color:#fff}
 .btn:disabled{opacity:.5;cursor:default}
@@ -124,7 +127,7 @@ button{cursor:pointer}
 @keyframes blink{50%{opacity:.2}}
 
 /* 병아리 탄생 */
-.hatch{position:fixed;inset:0;z-index:60;background:rgba(46,37,69,.72);display:grid;place-items:center;padding:20px}
+.hatch{position:fixed;inset:0;z-index:60;background:rgba(35,28,26,.72);display:grid;place-items:center;padding:20px}
 .hatchbox{background:var(--panel);border-radius:28px;padding:26px 30px;display:grid;justify-items:center;gap:10px;max-width:420px;width:100%;text-align:center}
 .hatchbox h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:28px}
 .hatchbox p{margin:0;color:var(--sub)}
@@ -159,7 +162,7 @@ th{font-size:13px;color:var(--sub)}
 .scroll{overflow-x:auto}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;z-index:80;max-width:90vw}
 /* 전자칠판 수업 화면 (#class) */
-body.cls{padding-top:12px;padding-bottom:12px}
+body.cls{padding-top:20px;padding-bottom:12px}
 body.cls .wrap{max-width:none}
 .cbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .cbar .seg button,.cbar select{font-size:clamp(16px,1.25vw,28px);padding:.5em 1em}
@@ -188,6 +191,18 @@ body.cls .wrap{max-width:none}
 .call .play{width:clamp(44px,6vh,70px);height:clamp(44px,6vh,70px);font-size:clamp(18px,2.4vh,30px)}
 .cstage .call .en{font-size:clamp(22px,2.6vw,50px)}
 .cstage .call .ko{font-size:clamp(17px,1.8vw,32px);font-weight:500}
+.gtime{font-family:var(--f-display);font-size:clamp(34px,4.6vw,88px);line-height:1;color:var(--violet);min-width:4.2ch;text-align:left}
+.gq{margin:0;font-family:var(--f-display);font-size:clamp(34px,5.4vw,104px);line-height:1.2}
+.cstage .en.gans{font-size:clamp(30px,4.4vw,84px);color:var(--violet)}
+.gclear{max-width:min(1000px,94vw);gap:1.4vh;padding:3vh 4vw}
+.gclear .stage{width:min(32vh,300px);height:min(35vh,330px)}
+.gclear .gmc{margin:0;font-family:var(--f-display);font-size:clamp(30px,5vw,96px);line-height:1;color:var(--violet);white-space:nowrap;animation:mc .8s 2.1s cubic-bezier(.3,1.7,.5,1) both}
+.gclear h2{font-size:clamp(24px,3vw,48px)}
+.gclear p{font-size:clamp(18px,2vw,34px)}
+.gclear .btn{font-size:clamp(18px,1.6vw,28px)}
+@keyframes mc{from{transform:scale(.1) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+.conf{position:fixed;top:-30px;width:14px;height:22px;border-radius:4px;z-index:61;pointer-events:none;animation:fall 2.8s linear both}
+@keyframes fall{to{transform:translateY(112vh) rotate(720deg)}}
 @media (max-width:760px){ .cdays{grid-template-columns:repeat(4,minmax(0,1fr))} .call>div{grid-template-columns:auto minmax(0,1fr)} .call .ko{grid-column:2} }
 @media (max-width:980px){ .grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:760px){ .slots{grid-template-columns:repeat(6,minmax(0,1fr))} .words{grid-template-columns:minmax(0,1fr)} .word{min-height:0} .listen div{grid-template-columns:minmax(0,1fr)} }
@@ -417,7 +432,7 @@ async function openDay(d){
 }
 function route(){
   const h = location.hash.slice(1);
-  clearTimeout(repT); document.body.classList.toggle("cls", h==="class");
+  clearTimeout(repT); gReset(); document.body.classList.toggle("cls", h==="class");
   if (h==="teacher"){ freeMic(); stop(); day = null; D = null; teacherView(); return; }
   if (h==="class"){ classView(); return; }
   const m = /^day-(\d+)$/.exec(h), d = m && +m[1];
@@ -533,7 +548,7 @@ async function classView(){
   if (C.day && !D) cLoad(C.day); else classRender();
 }
 async function cLoad(d){
-  cStop(); C.day = d; C.cur = 0; C.v = -1; C.shown = false; D = cFresh(d); classRender();
+  cStop(); gReset(); C.day = d; C.cur = 0; C.v = -1; C.shown = false; D = cFresh(d); classRender();
   if (D) return;
   try{ const c = await api("t_day",{jwt:await jwt(), day:d}); c.t = Date.now(); cCache[d] = c;
     if (C.day!==d || location.hash!=="#class") return; D = c; classRender(); }
@@ -549,13 +564,14 @@ function classRender(){
   const bar = `<header class="cbar">
     ${C.day ? `<div class="seg"><button data-cdays>← Day 고르기</button></div>
     <select id="cDay" aria-label="Day">${days.map(d=>`<option value="${d}" ${d===C.day?"selected":""}>Day ${d}</option>`).join("")}</select>
-    <div class="seg">${seg("say","① 듣고 따라하기")}${seg("swap","② 바꿔 말하기")}${seg("all","7문장 한눈에")}</div>` : brand("전자칠판 수업 화면 · Day를 골라요")}
+    <div class="seg">${seg("say","① 듣고 따라하기")}${seg("swap","② 바꿔 말하기")}${seg("all","7문장 한눈에")}${seg("game","낙낙게임")}</div>` : brand("전자칠판 수업 화면 · Day를 골라요")}
     <div class="seg grow">${C.day ? `<button id="cEnB" aria-pressed="${!C.en}">영어 가리기</button><button id="cKoB" aria-pressed="${!C.ko}">해석 가리기</button>` : ""}<button id="cFull">전체 화면</button><button id="cExit">나가기</button></div></header>`;
   if (!C.day){ $("#app").innerHTML = bar + `<div class="cdays">${days.map(d=>`<button data-cd="${d}">Day ${d}</button>`).join("")}</div>`; return; }
   if (!D){ $("#app").innerHTML = bar + `<p class="hint">불러오는 중…</p>`; return; }
   const S = D.rows, s = S[C.cur], w = C.v>=0 ? s.swaps[C.v] : null;
   let body;
-  if (C.mode==="all"){
+  if (C.mode==="game") body = gHtml();
+  else if (C.mode==="all"){
     body = `<section class="cstage"><div class="call">${S.map((x,i)=>`<div><button class="play" data-cplay="${i}" aria-label="${i+1}번 듣기">▶</button>${cEn(esc(x.en))}${cKo(x.ko)}</div>`).join("")}</div></section><div class="cnav">${rateHtml()}</div>`;
   } else {
     body = C.mode==="say"
@@ -578,20 +594,83 @@ function cRepeat(n){
   play(akey(C.cur,-1), $("#cPlay"), ()=>{ repT = setTimeout(()=>{ if (n<3) cRepeat(n+1); else if (el) el.textContent = "잘했어요!"; }, gap); });
   const a = audio; if (a) a.addEventListener("loadedmetadata",()=>{ gap = a.duration*1000/rate + 900; });
 }
+// 낙낙게임: 한글 문장 7개가 섞여 나오고, 생각하는 시간만 잰다(정답을 누르면 멈추고 다음 문제에서 다시 간다).
+let G = null, gT = null, actx = null;
+const gBest = d => +(lsGet("nk-best-"+d)||0);
+const gFmt = ms => (ms/1000).toFixed(1)+"초";
+const gNow = () => G.acc + (G.t0 ? Date.now()-G.t0 : 0);
+function gReset(){ clearInterval(gT); G = null; document.querySelectorAll(".hatch,.conf").forEach(x=>x.remove()); }
+function gStart(){
+  gReset(); cStop(); const o = D.rows.map((_,i)=>i);
+  for (let i=o.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [o[i],o[j]] = [o[j],o[i]]; }
+  G = {q:o, done:0, acc:0, t0:Date.now(), open:false};
+  gT = setInterval(()=>{ const el = $("#gTime"); if (el && G) el.textContent = gFmt(gNow()); },100);
+  classRender();
+}
+function gHtml(){
+  const best = gBest(C.day);
+  if (!G) return `<section class="cstage"><p class="gq">낙낙게임 · Day ${C.day}</p>
+    <p class="ko">한글 문장 7개가 섞여서 나와요. 영어로 먼저 말하는 사람이 이겨요!</p>
+    <p class="step">${best ? `우리 반 최고 기록 ${gFmt(best)}` : "아직 기록이 없어요. 첫 기록을 만들어 봐요!"}</p>
+    <div class="acts"><button class="btn" id="gStart">시작!</button></div></section>`;
+  const s = D.rows[G.q[0]], n = D.rows.length;
+  return `<section class="cstage"><div class="acts"><p class="step">문제 ${G.done+1} / ${n}</p><span class="gtime" id="gTime">${gFmt(gNow())}</span></div>
+    <p class="gq">${esc(s.ko)}</p><p class="sit">${esc(s.sit||"")}</p>
+    ${G.open ? `<p class="en gans">${esc(s.en)}</p><div class="acts"><button class="play" id="gPlay" aria-label="정답 듣기">▶</button><button class="btn" id="gNext">${G.done+1<n ? "다음 문제 →" : "끝!"}</button></div>`
+             : `<div class="acts"><button class="btn" id="gOk">정답!</button>${G.q.length>1 ? `<button class="btn ghost" id="gSkip">나중에 다시</button>` : ""}</div>`}</section>`;
+}
+// 알 깨지는 소리 + 삐약 소리 (파일 없이 만들어 낸다)
+function gSfx(){
+  try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); const t = actx.currentTime;
+    [.75,.95,1.2,1.4].forEach(d=>{ const o = actx.createOscillator(), g = actx.createGain(); o.type = "square"; o.frequency.setValueAtTime(900+Math.random()*900,t+d);
+      g.gain.setValueAtTime(.12,t+d); g.gain.exponentialRampToValueAtTime(.001,t+d+.035); o.connect(g).connect(actx.destination); o.start(t+d); o.stop(t+d+.04); });
+    [1.55,1.72,1.89,2.3,2.47,2.64].forEach(d=>{ const o = actx.createOscillator(), g = actx.createGain(); o.type = "sine";
+      o.frequency.setValueAtTime(2300,t+d); o.frequency.exponentialRampToValueAtTime(3900,t+d+.06); o.frequency.exponentialRampToValueAtTime(2700,t+d+.11);
+      g.gain.setValueAtTime(.0001,t+d); g.gain.exponentialRampToValueAtTime(.3,t+d+.015); g.gain.exponentialRampToValueAtTime(.001,t+d+.12);
+      o.connect(g).connect(actx.destination); o.start(t+d); o.stop(t+d+.13); });
+  }catch(e){}
+}
+function gClear(){
+  clearInterval(gT); const ms = G.acc, best = gBest(C.day), rec = !best || ms < best; if (rec) lsSet("nk-best-"+C.day, String(ms));
+  G = null; classRender(); gSfx();
+  const o = document.createElement("div"); o.className = "hatch"; o.setAttribute("role","dialog");
+  o.innerHTML = `<div class="hatchbox gclear"><div class="stage">
+      <svg viewBox="0 0 100 110" class="h-bot"><use href="#shellbot"/></svg>
+      <svg viewBox="0 0 100 110" class="h-chick"><g transform="translate(15 4) scale(.7)"><use href="#chick"/></g></svg>
+      <svg viewBox="0 0 100 110" class="h-bot"><use href="#shellbot"/></svg>
+      <svg viewBox="0 0 100 110" class="h-top"><use href="#shelltop"/></svg>
+      <svg viewBox="0 0 100 110" class="h-egg"><use href="#egg"/><path class="h-crack" d="M14 56 L26 48 L38 60 L50 46 L62 60 L74 48 L86 56" fill="none" stroke="#3A2A1F" stroke-width="3" stroke-linejoin="round"/></svg></div>
+    <p class="gmc">MISSION CLEAR!</p>
+    <div class="h-late"><h2>미션 클리어! Day ${C.day} · ${gFmt(ms)}</h2><p>${rec ? "새 최고 기록이에요!" : `최고 기록은 ${gFmt(best)}`}</p></div>
+    <div class="acts h-late"><button class="btn" id="gAgain">다시 하기</button><button class="btn ghost" id="gClose">닫기</button></div></div>`;
+  document.body.appendChild(o);
+  const cols = ["#D8483E","#FFC93C","#2FA88A","#FFFFFF","#F29C94"];
+  for (let i=0;i<36;i++){ const c = document.createElement("i"); c.className = "conf";
+    c.style.cssText = `left:${Math.random()*100}vw;background:${cols[i%5]};animation-delay:${(2.1+Math.random()*1.2).toFixed(2)}s;animation-duration:${(2.2+Math.random()*1.6).toFixed(2)}s`;
+    document.body.appendChild(c); }
+}
 const cGo = i => { if (!D || i<0 || i>=D.rows.length) return; cStop(); C.cur = i; C.v = -1; C.shown = false; classRender(); };
 document.addEventListener("click", e=>{
   if (location.hash!=="#class") return;
   const q = s => e.target.closest(s); let b;
-  if (q("#cExit")){ cStop(); if (document.fullscreenElement) document.exitFullscreen(); location.hash = "teacher"; return; }
+  if (q("#cExit")){ cStop(); gReset(); if (document.fullscreenElement) document.exitFullscreen(); location.hash = "teacher"; return; }
   if (q("#cFull")){ if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(()=>toast("전체 화면으로 바꾸지 못했어요. F11을 눌러 주세요.")); return; }
   if (b=q("[data-cd]")){ cLoad(+b.dataset.cd); return; }
-  if (q("[data-cdays]")){ cStop(); C.day = null; D = null; classRender(); return; }
+  if (q("[data-cdays]")){ cStop(); gReset(); C.day = null; D = null; classRender(); return; }
   if (!C.day) return;
-  if (b=q("[data-cm]")){ cStop(); C.mode = b.dataset.cm; C.v = -1; C.shown = false; classRender(); return; }
+  if (b=q("[data-cm]")){ cStop(); gReset(); C.mode = b.dataset.cm; C.v = -1; C.shown = false; classRender(); return; }
   if (q("#cEnB")){ cStop(); C.en = !C.en; classRender(); return; }
   if (q("#cKoB")){ cStop(); C.ko = !C.ko; classRender(); return; }
   if (b=q("[data-rate]")){ cStop(); rate = +b.dataset.rate; lsSet("nk-rate",String(rate)); classRender(); return; }
   if (!D) return;
+  if (q("#gStart") || q("#gAgain")){ gStart(); return; }
+  if (q("#gClose")){ gReset(); classRender(); return; }
+  if (G){
+    if (q("#gOk")){ G.acc = gNow(); G.t0 = 0; G.open = true; classRender(); play(akey(G.q[0],-1), $("#gPlay")); return; }
+    if (q("#gPlay")){ play(akey(G.q[0],-1), $("#gPlay")); return; }
+    if (q("#gSkip")){ G.q.push(G.q.shift()); classRender(); return; }
+    if (q("#gNext")){ stop(); G.q.shift(); G.done++; G.open = false; if (G.q.length){ G.t0 = Date.now(); classRender(); } else gClear(); return; }
+  }
   if (b=q("[data-cc]")){ cGo(+b.dataset.cc); return; }
   if ((b=q("[data-cstep]")) && !b.disabled){ cGo(C.cur + +b.dataset.cstep); return; }
   if (b=q("[data-cplay]")){ clearTimeout(repT); play(akey(+b.dataset.cplay,-1), b); return; }
@@ -606,6 +685,7 @@ document.addEventListener("change", e=>{ if (location.hash==="#class" && e.targe
 // 키보드·무선 발표기: ←→(PageUp·PageDown) 문장 이동, 스페이스 듣기/정답
 document.addEventListener("keydown", e=>{
   if (location.hash!=="#class" || !D || !C.day || C.mode==="all" || /^(SELECT|INPUT)$/.test(e.target.tagName)) return;
+  if (C.mode==="game"){ if (e.key===" " || e.key==="PageDown" || e.key==="ArrowRight"){ e.preventDefault(); const t = $("#gAgain") ? null : $("#gOk") || $("#gNext") || $("#gStart"); if (t) t.click(); } return; }
   if (e.key==="ArrowRight" || e.key==="PageDown"){ e.preventDefault(); cGo(C.cur+1); }
   else if (e.key==="ArrowLeft" || e.key==="PageUp"){ e.preventDefault(); cGo(C.cur-1); }
   else if (e.key===" "){ e.preventDefault(); const t = C.mode==="say" ? $("#cPlay") : $("#cReveal") || $("#cAgain") || $("#cOrig"); if (t) t.click(); }
