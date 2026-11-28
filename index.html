@@ -158,6 +158,37 @@ th{font-size:13px;color:var(--sub)}
 .listen audio{width:100%;height:36px}
 .scroll{overflow-x:auto}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;z-index:80;max-width:90vw}
+/* 전자칠판 수업 화면 (#class) */
+body.cls{padding-top:12px;padding-bottom:12px}
+body.cls .wrap{max-width:none}
+.cbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.cbar .seg button,.cbar select{font-size:clamp(16px,1.25vw,28px);padding:.5em 1em}
+.cbar select{border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;font-weight:700}
+.cbar .grow{margin-left:auto}
+.cdays{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.cdays button{border:2px solid var(--line);background:var(--panel);border-radius:20px;padding:3.2vh 0;font-family:var(--f-display);font-size:clamp(20px,2.6vw,40px)}
+.cstage{background:var(--panel);border:3px solid var(--line);border-radius:28px;min-height:calc(100vh - 150px - 8vw);padding:3vh 3vw;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;gap:3vh;text-align:center}
+.cstage .en{margin:0;font-size:clamp(36px,6.2vw,120px);line-height:1.18}
+.cstage .ko{font-size:clamp(22px,3vw,52px);margin:0}
+.cstage .sit{font-size:clamp(17px,1.8vw,30px);margin:0}
+.cstage .step{font-size:clamp(18px,1.8vw,30px)}
+.cstage .play{width:clamp(76px,11vh,130px);height:clamp(76px,11vh,130px);font-size:clamp(30px,4.5vh,54px)}
+.cstage .btn{font-size:clamp(18px,1.8vw,30px);padding:.6em 1.3em}
+.cstage .words{width:100%;max-width:1500px;gap:2vw}
+.cstage .word b{font-size:clamp(20px,2.2vw,38px)}
+.cstage .word i{font-size:clamp(28px,3.4vw,60px)}
+.cstage .veil{color:transparent;background:var(--violet-soft);border-radius:14px;padding:0 .3em}
+.cstage .veil .slot{color:transparent;background:transparent}
+.cstage .veil .slot::after{content:none}
+.cnav{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+.cnav .pick button{width:clamp(52px,3.6vw,84px);height:clamp(60px,4.2vw,98px);font-size:clamp(24px,1.8vw,40px)}
+.cnav .btn,.cnav .rate button{font-size:clamp(18px,1.4vw,30px)}
+.call{width:100%;display:grid;gap:1.1vh;text-align:left}
+.call>div{display:grid;grid-template-columns:auto minmax(0,1.3fr) minmax(0,1fr);gap:2vw;align-items:center;border-bottom:2px dashed var(--line);padding-bottom:1.1vh}
+.call .play{width:clamp(44px,6vh,70px);height:clamp(44px,6vh,70px);font-size:clamp(18px,2.4vh,30px)}
+.cstage .call .en{font-size:clamp(22px,2.6vw,50px)}
+.cstage .call .ko{font-size:clamp(17px,1.8vw,32px);font-weight:500}
+@media (max-width:760px){ .cdays{grid-template-columns:repeat(4,minmax(0,1fr))} .call>div{grid-template-columns:auto minmax(0,1fr)} .call .ko{grid-column:2} }
 @media (max-width:980px){ .grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:760px){ .slots{grid-template-columns:repeat(6,minmax(0,1fr))} .words{grid-template-columns:minmax(0,1fr)} .word{min-height:0} .listen div{grid-template-columns:minmax(0,1fr)} }
 @media (max-width:480px){ .grid{grid-template-columns:minmax(0,1fr)} .card{min-height:0} .brand h1{font-size:23px} .slots{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px} }
@@ -386,14 +417,16 @@ async function openDay(d){
 }
 function route(){
   const h = location.hash.slice(1);
-  if (h==="teacher"){ teacherView(); return; }
+  clearTimeout(repT); document.body.classList.toggle("cls", h==="class");
+  if (h==="teacher"){ freeMic(); stop(); day = null; D = null; teacherView(); return; }
+  if (h==="class"){ classView(); return; }
   const m = /^day-(\d+)$/.exec(h), d = m && +m[1];
   if (token && d && days.includes(d)){ if (d!==day) openDay(d); else render(); }
   else { freeMic(); stop(); day = null; D = null; render(); }
 }
 addEventListener("hashchange", route);
 document.addEventListener("click", e=>{
-  if (location.hash==="#teacher") return;
+  if (location.hash==="#teacher" || location.hash==="#class") return;
   const t = e.target, q = s => t.closest(s);
   let b;
   if (q("#out")){ token = null; lsSet("nk-token",null); me = null; tests = {}; P = {heard:{},swap:{}}; location.hash = ""; render(); return; }
@@ -415,7 +448,7 @@ document.addEventListener("click", e=>{
   if ((b=q("#submit")) && !b.disabled){ submitTest(); return; }
 });
 async function boot(){
-  if (location.hash==="#teacher"){ teacherView(); return; }
+  if (location.hash==="#teacher" || location.hash==="#class"){ route(); return; }
   if (!token){ render(); return; }
   try{ const s = await api("state",{token}); me = s.name; P = Object.assign({heard:{},swap:{}}, s.progress); P.heard = P.heard||{}; P.swap = P.swap||{};
     tests = {}; s.tests.forEach(t=>tests[t.day] = t); days = s.days; route(); }
@@ -423,7 +456,7 @@ async function boot(){
 }
 
 /* ---------- 선생님 화면 (#teacher) ---------- */
-let T = null, tOpen = null;
+let T = null, tOpen = null, showPins = false;
 const jwt = async () => { try{ const j = JSON.parse(sessionStorage.getItem("nk-tjwt")||"null"); return j && j.exp*1000 > Date.now()+60000 ? j.jwt : null; }catch(e){ return null; } };
 const tSignOut = () => { try{ sessionStorage.removeItem("nk-tjwt"); }catch(e){} };
 async function teacherView(){
@@ -438,7 +471,7 @@ function tLogin(msg){
     <label>숫자 6자리<input id="tPin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
     <p class="msg" id="tMsg">${esc(msg)}</p><button class="btn" id="tGo">들어가기</button></form>`;
   $("#tF").addEventListener("submit", async e=>{ e.preventDefault(); $("#tGo").disabled = true;
-    try{ const r = await api("t_login",{name:$("#tName").value, pin:$("#tPin").value}); try{ sessionStorage.setItem("nk-tjwt",JSON.stringify(r)); }catch(e){} tLoad(r.jwt); }
+    try{ const r = await api("t_login",{name:$("#tName").value, pin:$("#tPin").value}); try{ sessionStorage.setItem("nk-tjwt",JSON.stringify(r)); }catch(e){} location.hash==="#class" ? classView() : tLoad(r.jwt); }
     catch(err){ $("#tGo").disabled = false; $("#tMsg").textContent = err.status===429 ? "여러 번 틀렸어요. 10분 뒤에 다시 해 주세요." : err.message==="teacher" ? "이 계정은 낙낙회화 선생님으로 등록되어 있지 않아요." : "이름이나 숫자가 맞지 않아요."; } });
 }
 async function tLoad(j){
@@ -451,12 +484,12 @@ const stName = {submitted:"새로 제출", pass:"통과", retry:"다시 요청"}
 function tRender(){
   const nameOf = {}; T.students.forEach(s=>nameOf[s.id] = s.name);
   const cnt = {}; T.tests.forEach(t=>cnt[t.student_id] = (cnt[t.student_id]||0)+1);
-  $("#app").innerHTML = `<header class="top">${brand("선생님 화면")}<div class="seg"><button id="tRef">새로 고침</button><button id="tOut">로그아웃</button></div></header>
-    <section class="tbox"><h2>학생 ${T.students.length}명</h2>
+  $("#app").innerHTML = `<header class="top">${brand("선생님 화면")}<div class="seg"><button id="tClass">전자칠판 수업 화면</button><button id="tRef">새로 고침</button><button id="tOut">로그아웃</button></div></header>
+    <section class="tbox"><div class="row"><h2>학생 ${T.students.length}명</h2><button class="link" id="tPins">${showPins ? "비번 가리기" : "비번 보기"}</button></div>
       <div class="row"><input class="field" id="tAddName" style="max-width:200px" maxlength="30" placeholder="학생 이름" aria-label="학생 이름">
         <input class="field" id="tAddPin" style="max-width:190px" maxlength="4" inputmode="numeric" placeholder="비번 4자리(비우면 자동)" aria-label="비밀번호 4자리"><button class="btn small" id="tAdd">학생 추가</button></div>
       ${T.students.length ? `<div class="scroll"><table><tr><th>이름</th><th>비번</th><th>병아리</th><th></th></tr>
-      ${T.students.map(s=>`<tr><td>${esc(s.name)}</td><td><b data-pinof="${s.id}">${esc(s.pin)}</b></td><td>${cnt[s.id]||0}마리</td>
+      ${T.students.map(s=>`<tr><td>${esc(s.name)}</td><td><b data-pinof="${s.id}">${showPins ? esc(s.pin) : "••••"}</b></td><td>${cnt[s.id]||0}마리</td>
         <td><button class="btn small ghost" data-tpin="${s.id}">비번 바꾸기</button> <button class="link" data-trm="${s.id}">지우기</button></td></tr>`).join("")}</table></div>` : `<p class="hint">아직 등록한 학생이 없어요.</p>`}
       <p class="hint">학생은 이 주소에서 이름과 비번 4자리로 들어와요. 잊어버리면 「비번 바꾸기」로 새로 정해 주세요. 올라와 있는 Day: ${T.days.join(", ")||"없음"}</p></section>
     <section class="tbox"><h2>제출된 녹음 ${T.tests.length}건</h2>
@@ -470,7 +503,9 @@ document.addEventListener("click", async e=>{
   if (location.hash!=="#teacher" || !T) return;
   const q = s => e.target.closest(s); let b;
   try{
-    if (q("#tRef")){ await tLoad(); toast("새로 불러왔어요."); }
+    if (q("#tClass")){ location.hash = "class"; }
+    else if (q("#tPins")){ showPins = !showPins; tRender(); }
+    else if (q("#tRef")){ await tLoad(); toast("새로 불러왔어요."); }
     else if (q("#tOut")){ tSignOut(); T = null; tLogin(""); }
     else if (q("#tAdd")){ const r = await api("t_add",{jwt:await jwt(), name:$("#tAddName").value, pin:$("#tAddPin").value}); await tLoad(); toast(`${r.name} 학생을 등록했어요. 비번 ${r.pin}`); }
     else if (b=q("[data-tpin]")){ const cell = $(`[data-pinof="${b.dataset.tpin}"]`), inp = cell.querySelector("input");
@@ -484,6 +519,96 @@ document.addEventListener("click", async e=>{
     else if ((b=q("[data-tmark]")) && tOpen){ await api("t_mark",{jwt:await jwt(), student_id:tOpen.sid, day:tOpen.day, status:b.dataset.tmark, note:$("#tNote").value}); toast(b.dataset.tmark==="pass"?"통과로 표시했어요.":"다시 녹음을 요청했어요."); tOpen = null; await tLoad(); }
     else if (b=q("[data-trm]")){ if (b.dataset.sure){ await api("t_remove",{jwt:await jwt(), student_id:b.dataset.trm}); await tLoad(); toast("학생과 녹음을 지웠어요."); } else { b.dataset.sure = "1"; b.textContent = "정말 지우기(녹음도 삭제)"; } }
   }catch(err){ toast(err.message==="pin" ? "비번은 숫자 4자리로 써 주세요." : err.message==="name" ? "학생 이름을 써 주세요." : err.message==="dup" ? "같은 이름의 학생이 이미 있어요. 이름 뒤에 A·B를 붙여 주세요." : "처리하지 못했어요. 다시 해 주세요."); }
+});
+/* ---------- 전자칠판 수업 화면 (#class) ---------- */
+const C = {day:null, mode:"say", cur:0, v:-1, shown:false, ko:true, en:true};
+const cCache = {};
+let repT = null;
+const cStop = () => { clearTimeout(repT); stop(); };
+const cFresh = d => cCache[d] && Date.now()-cCache[d].t < 50*60000 ? cCache[d] : null;
+async function classView(){
+  freeMic(); cStop(); day = null;
+  if (!(await jwt())){ D = null; tLogin(""); return; }
+  D = C.day ? cFresh(C.day) : null;
+  if (C.day && !D) cLoad(C.day); else classRender();
+}
+async function cLoad(d){
+  cStop(); C.day = d; C.cur = 0; C.v = -1; C.shown = false; D = cFresh(d); classRender();
+  if (D) return;
+  try{ const c = await api("t_day",{jwt:await jwt(), day:d}); c.t = Date.now(); cCache[d] = c;
+    if (C.day!==d || location.hash!=="#class") return; D = c; classRender(); }
+  catch(e){ if (location.hash!=="#class") return;
+    if (e.status===401){ tSignOut(); tLogin("다시 로그인해 주세요."); return; }
+    C.day = null; classRender(); toast("문장을 불러오지 못했어요. 다시 눌러 주세요."); }
+}
+const cEn = html => `<p class="en${C.en?"":" veil"}">${html}</p>`;
+const cKo = text => `<p class="ko${C.ko?"":" veil"}">${esc(text)}</p>`;
+function classRender(){
+  const days = Array.from({length:TOTAL},(_,k)=>k+1);
+  const seg = (m,t) => `<button data-cm="${m}" aria-pressed="${C.mode===m}">${t}</button>`;
+  const bar = `<header class="cbar">
+    ${C.day ? `<div class="seg"><button data-cdays>← Day 고르기</button></div>
+    <select id="cDay" aria-label="Day">${days.map(d=>`<option value="${d}" ${d===C.day?"selected":""}>Day ${d}</option>`).join("")}</select>
+    <div class="seg">${seg("say","① 듣고 따라하기")}${seg("swap","② 바꿔 말하기")}${seg("all","7문장 한눈에")}</div>` : brand("전자칠판 수업 화면 · Day를 골라요")}
+    <div class="seg grow">${C.day ? `<button id="cEnB" aria-pressed="${!C.en}">영어 가리기</button><button id="cKoB" aria-pressed="${!C.ko}">해석 가리기</button>` : ""}<button id="cFull">전체 화면</button><button id="cExit">나가기</button></div></header>`;
+  if (!C.day){ $("#app").innerHTML = bar + `<div class="cdays">${days.map(d=>`<button data-cd="${d}">Day ${d}</button>`).join("")}</div>`; return; }
+  if (!D){ $("#app").innerHTML = bar + `<p class="hint">불러오는 중…</p>`; return; }
+  const S = D.rows, s = S[C.cur], w = C.v>=0 ? s.swaps[C.v] : null;
+  let body;
+  if (C.mode==="all"){
+    body = `<section class="cstage"><div class="call">${S.map((x,i)=>`<div><button class="play" data-cplay="${i}" aria-label="${i+1}번 듣기">▶</button>${cEn(esc(x.en))}${cKo(x.ko)}</div>`).join("")}</div></section><div class="cnav">${rateHtml()}</div>`;
+  } else {
+    body = C.mode==="say"
+      ? `<section class="cstage">${cEn(esc(s.en))}${cKo(s.ko)}<p class="sit">${esc(s.sit||"")}</p>
+          <div class="acts"><button class="play" id="cPlay" aria-label="문장 듣기">▶</button><button class="btn ghost" id="cRep">3번 따라 말하기</button></div><p class="step" id="cCount">&nbsp;</p></section>`
+      : `<section class="cstage"><div class="acts"><button class="btn ghost" id="cOrig">▶ 원래 문장</button><p class="ko">${mark(s.base,false)}</p></div>
+          <div class="words">${s.swaps.map((x,k)=>`<button class="word" data-cv="${k}" aria-pressed="${C.v===k}"><b>${esc(x[2])}</b><i>${esc(slotWord(x[0]))}</i></button>`).join("")}</div>
+          ${w ? `${cEn(mark(w[0], !C.shown))}${cKo(w[1])}<div class="acts">${C.shown ? `<button class="play" id="cAgain" aria-label="문장 듣기">▶</button>` : `<button class="btn" id="cReveal">정답 듣기</button>`}</div>`
+              : `<p class="step">단어를 하나 고르고, 바꾼 문장을 말해 봐요</p>`}</section>`;
+    body += `<div class="cnav"><button class="btn ghost" data-cstep="-1" ${C.cur?"":"disabled"}>← 이전</button>
+      <div class="pick">${S.map((_,i)=>`<button data-cc="${i}" aria-pressed="${i===C.cur}">${i+1}</button>`).join("")}</div>
+      <button class="btn" data-cstep="1" ${C.cur<S.length-1?"":"disabled"}>다음 →</button>${rateHtml()}</div>`;
+  }
+  $("#app").innerHTML = bar + body;
+}
+// 듣기 → 아이들이 따라 말할 틈 → 다시 듣기, 세 번
+function cRepeat(n){
+  const el = $("#cCount"); if (el) el.textContent = `${n} / 3 · 듣고 큰 소리로 따라 해요`;
+  let gap = 2500;
+  play(akey(C.cur,-1), $("#cPlay"), ()=>{ repT = setTimeout(()=>{ if (n<3) cRepeat(n+1); else if (el) el.textContent = "잘했어요!"; }, gap); });
+  const a = audio; if (a) a.addEventListener("loadedmetadata",()=>{ gap = a.duration*1000/rate + 900; });
+}
+const cGo = i => { if (!D || i<0 || i>=D.rows.length) return; cStop(); C.cur = i; C.v = -1; C.shown = false; classRender(); };
+document.addEventListener("click", e=>{
+  if (location.hash!=="#class") return;
+  const q = s => e.target.closest(s); let b;
+  if (q("#cExit")){ cStop(); if (document.fullscreenElement) document.exitFullscreen(); location.hash = "teacher"; return; }
+  if (q("#cFull")){ if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(()=>toast("전체 화면으로 바꾸지 못했어요. F11을 눌러 주세요.")); return; }
+  if (b=q("[data-cd]")){ cLoad(+b.dataset.cd); return; }
+  if (q("[data-cdays]")){ cStop(); C.day = null; D = null; classRender(); return; }
+  if (!C.day) return;
+  if (b=q("[data-cm]")){ cStop(); C.mode = b.dataset.cm; C.v = -1; C.shown = false; classRender(); return; }
+  if (q("#cEnB")){ cStop(); C.en = !C.en; classRender(); return; }
+  if (q("#cKoB")){ cStop(); C.ko = !C.ko; classRender(); return; }
+  if (b=q("[data-rate]")){ cStop(); rate = +b.dataset.rate; lsSet("nk-rate",String(rate)); classRender(); return; }
+  if (!D) return;
+  if (b=q("[data-cc]")){ cGo(+b.dataset.cc); return; }
+  if ((b=q("[data-cstep]")) && !b.disabled){ cGo(C.cur + +b.dataset.cstep); return; }
+  if (b=q("[data-cplay]")){ clearTimeout(repT); play(akey(+b.dataset.cplay,-1), b); return; }
+  if (q("#cPlay")){ clearTimeout(repT); play(akey(C.cur,-1), $("#cPlay")); return; }
+  if (q("#cRep")){ clearTimeout(repT); cRepeat(1); return; }
+  if (q("#cOrig")){ play(akey(C.cur,-1), $("#cOrig")); return; }
+  if (b=q("[data-cv]")){ cStop(); C.v = +b.dataset.cv; C.shown = false; classRender(); return; }
+  if (q("#cReveal")){ C.shown = true; classRender(); play(akey(C.cur,C.v), $("#cAgain")); return; }
+  if (q("#cAgain")){ play(akey(C.cur,C.v), $("#cAgain")); return; }
+});
+document.addEventListener("change", e=>{ if (location.hash==="#class" && e.target.id==="cDay"){ e.target.blur(); cLoad(+e.target.value); } });
+// 키보드·무선 발표기: ←→(PageUp·PageDown) 문장 이동, 스페이스 듣기/정답
+document.addEventListener("keydown", e=>{
+  if (location.hash!=="#class" || !D || !C.day || C.mode==="all" || /^(SELECT|INPUT)$/.test(e.target.tagName)) return;
+  if (e.key==="ArrowRight" || e.key==="PageDown"){ e.preventDefault(); cGo(C.cur+1); }
+  else if (e.key==="ArrowLeft" || e.key==="PageUp"){ e.preventDefault(); cGo(C.cur-1); }
+  else if (e.key===" "){ e.preventDefault(); const t = C.mode==="say" ? $("#cPlay") : $("#cReveal") || $("#cAgain") || $("#cOrig"); if (t) t.click(); }
 });
 boot();
 </script>
