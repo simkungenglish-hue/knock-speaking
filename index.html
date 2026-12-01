@@ -324,7 +324,6 @@ let saveT = null;
 function saveSoon(){ clearTimeout(saveT); saveT = setTimeout(()=>api("save",{token,progress:P}).catch(()=>{}), 1200); }
 const hk = i => day+"-"+i, sk = (i,v) => day+"-"+i+"-"+v;
 const heardOf = (d,i) => Math.min(P.heard[d+"-"+i]||0,3);
-const listenDone = d => [0,1,2,3,4,5,6].every(i=>heardOf(d,i)>=3);
 
 /* ---------- 앱으로 설치 (휴대폰·태블릿 홈 화면) ---------- */
 let instEvt = null, instHow = false;
@@ -403,10 +402,10 @@ function dayTop(){
   return `<header class="top">${brand(`Day ${day} · 문장 7개`)}
     <div class="seg"><button data-home>← 울타리</button></div>
     <div class="seg" role="group" aria-label="학습 방식">
-      <button data-mode="listen" aria-pressed="${mode==="listen"}">① 듣고 따라 말하기</button>
-      <button data-mode="swap" aria-pressed="${mode==="swap"}">② 바꿔 말하기</button>
+      <button data-mode="listen" aria-pressed="${mode==="listen"}">듣고 따라 말하기</button>
+      <button data-mode="swap" aria-pressed="${mode==="swap"}">바꿔 말하기</button>
       <button data-mode="quiz" aria-pressed="${mode==="quiz"}">랜덤 퀴즈</button>
-      <button data-mode="test" aria-pressed="${mode==="test"}">③ 말하기 시험${t?" ✓":""}</button></div></header>`;
+      <button data-mode="test" aria-pressed="${mode==="test"}">말하기 시험${t?" ✓":""}</button></div></header>`;
 }
 const rateBtns = `<div class="rate" role="group" aria-label="빠르기"><button data-rate="0.8" aria-pressed="${"${r8}"}">느리게</button><button data-rate="1" aria-pressed="${"${r1}"}">보통</button></div>`;
 const rateHtml = () => rateBtns.replace("${r8}", rate===0.8).replace("${r1}", rate===1);
@@ -420,7 +419,7 @@ function listenView(){
       <div class="foot"><button class="play" data-play="${i}" aria-label="${i+1}번 문장 듣기">▶</button>
         <div class="dots" aria-label="따라 말한 횟수 ${n}번">${[0,1,2].map(k=>`<i class="dot${k<n?" on":""}"></i>`).join("")}</div></div></article>`; }).join("")
   + `<aside class="card side"><h2>Day ${day} 오늘의 알</h2>
-      <div><div class="big">${total} / ${S.length*3}</div><p>▶를 누르고 듣고, 큰 소리로 따라 말하면 알이 하나씩 채워져요. 다 채우면 말하기 시험을 볼 수 있어요.</p></div>
+      <div><div class="big">${total} / ${S.length*3}</div><p>▶를 누르고 듣고, 큰 소리로 따라 말하면 알이 하나씩 채워져요. 하고 싶은 공부부터 골라서 해도 돼요.</p></div>
       ${rateHtml()}</aside></div>`;
 }
 
@@ -485,9 +484,6 @@ function qDone(){
 /* ---------- ③ 말하기 시험(녹음·제출) ---------- */
 function testView(){
   const t = tests[day], S = D.rows;
-  if (!listenDone(day) && !t) return `<section class="board"><div class="say"><p class="step">아직 잠겨 있어요</p>
-      <p class="en">① 듣고 따라 말하기를 먼저 끝내요</p><p class="ko">알 ${S.reduce((n,_,i)=>n+heardOf(day,i),0)} / 21개를 채웠어요.</p>
-      <div class="acts"><button class="btn" data-mode="listen">① 하러 가기</button></div></div></section>`;
   const s = S[cur], r = recs[cur], n = Object.keys(recs).length, recording = !!mr;
   const st = t ? (t.status==="pass" ? `<p class="status">선생님이 들었어요. 통과!${t.note?" · "+esc(t.note):""}</p>`
         : t.status==="retry" ? `<p class="status retry">선생님이 다시 녹음해 달래요.${t.note?" · "+esc(t.note):""}</p>`
@@ -672,7 +668,7 @@ async function tOpenDay(sid, d){
   tOpen = {sid, day:d};
   const o = document.createElement("div"); o.className = "tmod"; o.id = "tMod";
   o.innerHTML = `<div class="tmodbox" role="dialog" aria-label="${esc(nm)} Day ${d}"><div class="row"><h2>${esc(nm)} · Day ${d}</h2><span class="hint">${dsName[st]}${t&&t.note?" · "+esc(t.note):""}</span><button class="btn small ghost" id="tModX" style="margin-left:auto">닫기</button></div>
-    <div id="tModBody">${t ? `<p class="hint">녹음을 불러오는 중…</p>` : `<p class="hint">아직 말하기 시험을 내지 않았어요. ${st==="ready"?"듣기 21개를 다 채워서 시험을 볼 수 있어요.":"듣기·바꿔 말하기를 하는 중이에요."}</p>`}</div>
+    <div id="tModBody">${t ? `<p class="hint">녹음을 불러오는 중…</p>` : `<p class="hint">아직 말하기 시험을 내지 않았어요. ${st==="ready"?"듣기 21개를 다 채웠어요.":"듣기·바꿔 말하기를 하는 중이에요."}</p>`}</div>
     ${t ? `<div class="quick">${["통과! 아주 잘했어요 👏","발음이 정말 좋아요!","목소리를 조금 더 크게 해 볼까요?","끝까지 또박또박 다시 말해 봐요."].map(x=>`<button data-tq="${esc(x)}">${esc(x)}</button>`).join("")}</div>
       <div class="row"><input class="field" id="tNote" maxlength="200" placeholder="학생 앱에 보낼 메시지(선택)" aria-label="학생에게 보낼 메시지" style="flex:1 1 260px"><button class="btn small" data-tmark="pass">통과 + 메시지 보내기</button><button class="btn small ghost" data-tmark="retry">다시 녹음 요청</button></div>` : ""}
     <div class="row" style="border-top:2px dashed var(--line);padding-top:10px"><span class="hint">이 Day를 처음부터 다시 하게 하려면</span><button class="link danger" id="tDayDel">학습 지우기(녹음·진도 삭제)</button></div></div>`;
