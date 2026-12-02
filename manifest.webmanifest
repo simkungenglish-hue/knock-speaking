@@ -1,7 +1,7 @@
 {
-  "name": "낙낙회화 말하기 연습",
+  "name": "낙낙회화",
   "short_name": "낙낙회화",
-  "description": "스텔라의 심쿵영어 낙낙회화 말하기 연습",
+  "description": "스텔라의 심쿵영어 낙낙회화",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
