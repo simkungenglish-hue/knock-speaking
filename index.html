@@ -599,7 +599,7 @@ document.addEventListener("click", e=>{
   if (location.hash==="#teacher" || location.hash==="#class") return;
   const t = e.target, q = s => t.closest(s);
   let b;
-  if (q("#backT")){ freeMic(); stop(); token = null; lsSet("nk-token",null); lsSet("nk-trial",null); me = null; tests = {}; P = {heard:{},swap:{}}; day = null; D = null; location.hash = "teacher"; return; }
+  if (q("#backT")){ freeMic(); stop(); token = lsGet("nk-token-prev"); lsSet("nk-token",token); lsSet("nk-token-prev",null); lsSet("nk-trial",null); me = null; tests = {}; P = {heard:{},swap:{}}; day = null; D = null; location.hash = "teacher"; return; }
   if (q("#out")){ token = null; lsSet("nk-token",null); me = null; tests = {}; P = {heard:{},swap:{}}; location.hash = ""; render(); return; }
   if ((b=q("[data-day]")) && !b.disabled){ location.hash = "day-"+b.dataset.day; return; }
   if (q("[data-home]")){ location.hash = ""; return; }
@@ -635,8 +635,19 @@ async function boot(){
 
 /* ---------- 선생님 화면 (#teacher) ---------- */
 let T = null, tOpen = null, showPins = false;
-const jwt = async () => { try{ const j = JSON.parse(sessionStorage.getItem("nk-tjwt")||"null"); return j && j.exp*1000 > Date.now()+60000 ? j.jwt : null; }catch(e){ return null; } };
-const tSignOut = () => { try{ sessionStorage.removeItem("nk-tjwt"); }catch(e){} };
+// 선생님 로그인은 이 기기에 기억한다(「로그아웃」을 누르기 전까지). 1시간짜리 jwt가 끝나면 refresh로 조용히 이어 간다.
+const tGet = () => { try{ return JSON.parse(lsGet("nk-tauth")||"null"); }catch(e){ return null; } };
+const tSave = r => { if (r && r.jwt) lsSet("nk-tauth", JSON.stringify({jwt:r.jwt, exp:r.exp, refresh:r.refresh||""})); };
+let tRefreshing = null;
+const jwt = async () => {
+  const j = tGet(); if (!j) return null;
+  if (j.exp*1000 > Date.now()+60000) return j.jwt;
+  if (!j.refresh) return null;
+  tRefreshing = tRefreshing || api("t_refresh",{refresh:j.refresh}).then(r=>{ tSave(r); return r.jwt; })
+    .catch(e=>{ if (e.status===401 || e.status===403) lsSet("nk-tauth",null); return null; }).finally(()=>{ tRefreshing = null; });
+  return tRefreshing;
+};
+const tSignOut = () => { lsSet("nk-tauth",null); try{ sessionStorage.removeItem("nk-tjwt"); }catch(e){} };
 async function teacherView(){
   if (!(await jwt())){ tLogin(""); return; }
   $("#app").innerHTML = `<header class="top">${brand("선생님 화면")}</header><p class="hint">불러오는 중…</p>`;
@@ -649,7 +660,7 @@ function tLogin(msg){
     <label>숫자 6자리<input id="tPin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
     <p class="msg" id="tMsg">${esc(msg)}</p><button class="btn" id="tGo">들어가기</button></form>`;
   $("#tF").addEventListener("submit", async e=>{ e.preventDefault(); $("#tGo").disabled = true;
-    try{ const r = await api("t_login",{name:$("#tName").value, pin:$("#tPin").value}); try{ sessionStorage.setItem("nk-tjwt",JSON.stringify(r)); }catch(e){} location.hash==="#class" ? classView() : tLoad(r.jwt); }
+    try{ const r = await api("t_login",{name:$("#tName").value, pin:$("#tPin").value}); tSave(r); location.hash==="#class" ? classView() : tLoad(r.jwt); }
     catch(err){ $("#tGo").disabled = false; $("#tMsg").textContent = err.status===429 ? "여러 번 틀렸어요. 10분 뒤에 다시 해 주세요." : err.message==="teacher" ? "이 계정은 낙낙회화 선생님으로 등록되어 있지 않아요." : "이름이나 숫자가 맞지 않아요."; } });
 }
 async function tLoad(j){
@@ -707,7 +718,7 @@ document.addEventListener("click", async e=>{
   if (location.hash!=="#teacher" || !T) return;
   const q = s => e.target.closest(s); let b;
   try{
-    if (q("#tTry")){ const r = await api("t_try",{jwt:await jwt()}); token = r.token; lsSet("nk-token",token); lsSet("nk-trial","1"); location.hash = ""; await boot(); toast("학생 화면 체험이에요. 끝나면 오른쪽 위 「선생님 화면으로」를 눌러요."); }
+    if (q("#tTry")){ const r = await api("t_try",{jwt:await jwt()}); if (token && !lsGet("nk-trial")) lsSet("nk-token-prev", token); token = r.token; lsSet("nk-token",token); lsSet("nk-trial","1"); location.hash = ""; await boot(); toast("학생 화면 체험이에요. 끝나면 오른쪽 위 「선생님 화면으로」를 눌러요."); }
     else if (q("#tClass")){ location.hash = "class"; }
     else if (q("#tPins")){ showPins = !showPins; tRender(); }
     else if (q("#tRef")){ await tLoad(); toast("새로 불러왔어요."); }
