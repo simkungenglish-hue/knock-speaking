@@ -209,6 +209,14 @@ th{font-size:13px;color:var(--sub)}
 .res.ng{background:var(--violet-soft);color:var(--violet)}
 .tally{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-weight:700}
 .tally span{border-radius:999px;padding:3px 12px;background:var(--bg)}
+/* 그림 보고 말하기 */
+.picbox{background:#FFF8E6;border:3px dashed var(--line);border-radius:22px;overflow:hidden;width:100%;max-width:640px;aspect-ratio:400/260;margin:0 auto}
+.picbox svg{display:block;width:100%;height:100%}
+.cstage.gpic{gap:1.5vh;padding-top:2vh;padding-bottom:2vh}
+.cstage .picbox{max-width:none;width:min(100%,calc((100vh - 580px)*1.54))}
+.cstage.gpic.open .picbox{width:min(100%,calc((100vh - 770px)*1.54))}
+.cstage.gpic .en.gans{font-size:clamp(28px,3.6vw,68px)}
+.pans{display:grid;gap:4px;justify-items:center}
 /* 앱으로 설치 */
 .inst{background:var(--panel);border:2px dashed var(--violet);border-radius:18px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .inst img{width:44px;height:44px;border-radius:12px;flex:none}
@@ -292,6 +300,7 @@ body.cls .wrap{max-width:none}
 </defs></svg>
 
 <div class="wrap" id="app"></div>
+<script src="pics.js"></script>
 
 <script>
 const FN = "https://jqjkabyvnmsfapfemynh.supabase.co/functions/v1/nk";
@@ -413,7 +422,7 @@ function dayTop(){
     <div class="seg" role="group" aria-label="학습 방식">
       <button data-mode="listen" aria-pressed="${mode==="listen"}">듣고 따라 말하기</button>
       <button data-mode="swap" aria-pressed="${mode==="swap"}">바꿔 말하기</button>
-      <button data-mode="quiz" aria-pressed="${mode==="quiz"}">랜덤 퀴즈</button>
+      <button data-mode="quiz" aria-pressed="${mode==="quiz"}">랜덤 퀴즈</button>${hasPic(day) ? `<button data-mode="pic" aria-pressed="${mode==="pic"}">그림 보고 말하기</button>` : ""}
       <button data-mode="test" aria-pressed="${mode==="test"}">말하기 시험${t?" ✓":""}</button></div></header>`;
 }
 const rateBtns = `<div class="rate" role="group" aria-label="빠르기"><button data-rate="0.8" aria-pressed="${"${r8}"}">느리게</button><button data-rate="1" aria-pressed="${"${r1}"}">보통</button></div>`;
@@ -452,6 +461,8 @@ function swapView(){
 
 /* ---------- 랜덤 퀴즈: 한글 7문장이 섞여 나오고 영어로 말해 본다 ---------- */
 // 게임 공통: 패스·오답 문장을 남은 문제 사이 아무 자리에 섞어 넣는다(다른 문제가 남아 있으면 바로 다음에는 안 나온다)
+const hasPic = d => !!(window.NK_PICS && NK_PICS[d] && NK_PICS[d].length);
+const picHtml = (d, i) => `<div class="picbox"><svg viewBox="0 0 400 260" role="img" aria-label="그림 ${i+1}">${NK_PICS[d][i]}</svg></div>`;
 const reQ = (a, x) => { const k = a.length ? 1 + Math.floor(Math.random()*a.length) : 0; a.splice(k, 0, x); };
 let Q = null, qT = null;
 function qStart(){
@@ -463,21 +474,21 @@ function qStart(){
 }
 function qStop(){ clearInterval(qT); Q = null; }
 function quizView(){
-  const best = +(lsGet("nk-qbest-"+day)||0);
-  if (!Q) return `<section class="board"><div class="say"><p class="step">랜덤 퀴즈 · 문장 7개가 섞여서 나와요</p>
-      <p class="en">한글을 보고 영어로 말해 봐요!</p><p class="ko">${best ? `내 최고 기록 ${(best/1000).toFixed(0)}초` : "몇 초 만에 다 말할 수 있을까요?"}</p>
+  const pic = mode==="pic", best = +(lsGet((pic?"nk-pbest-":"nk-qbest-")+day)||0);
+  if (!Q) return `<section class="board"><div class="say"><p class="step">${pic ? "그림 보고 말하기 · 그림 7장이 섞여서 나와요" : "랜덤 퀴즈 · 문장 7개가 섞여서 나와요"}</p>
+      <p class="en">${pic ? "그림을 보고 영어로 말하고, 뜻도 말해 봐요!" : "한글을 보고 영어로 말해 봐요!"}</p><p class="ko">${best ? `내 최고 기록 ${(best/1000).toFixed(0)}초` : "몇 초 만에 다 말할 수 있을까요?"}</p>
       <div class="acts"><button class="btn" id="qGo">시작!</button></div></div></section>`;
   const s = D.rows[Q.q[0]];
   return `<section class="board"><div class="say"><p class="step">문제 ${Q.done+1} / ${D.rows.length} · <span id="qTime">${((Date.now()-Q.t0)/1000).toFixed(0)}초</span></p>
-      <p class="en">${esc(s.ko)}</p><p class="ko" style="color:var(--sub);font-weight:500">${esc(s.sit||"")}</p>
-      ${Q.open ? `<p class="res ${Q.res}">${Q.res==="ok" ? "정답! 👏" : "괜찮아요, 나중에 한 번 더 나와요"}</p><p class="en" style="color:var(--violet)">${esc(s.en)}</p>
+      ${pic ? picHtml(day, Q.q[0]) : `<p class="en">${esc(s.ko)}</p><p class="ko" style="color:var(--sub);font-weight:500">${esc(s.sit||"")}</p>`}
+      ${Q.open ? `<p class="res ${Q.res}">${Q.res==="ok" ? "정답! 👏" : "괜찮아요, 나중에 한 번 더 나와요"}</p><p class="en" style="color:var(--violet)">${esc(s.en)}</p>${pic ? `<p class="ko">${esc(s.ko)}</p>` : ""}
         <div class="acts"><button class="play" id="qPlay" aria-label="정답 듣기">▶</button><button class="btn" id="qNext">${Q.res==="ok" && Q.q.length===1 ? "끝!" : "다음 →"}</button></div>`
       : `<div class="acts"><button class="btn pass" id="qPass">패스</button><button class="btn ng" id="qNg">오답</button><button class="btn okb" id="qOk">정답</button></div>`}
       <div class="tally"><span>정답 ${Q.ok}</span><span>오답 ${Q.ng}</span><span>패스 ${Q.pass}</span></div>
     </div></section><p class="hint">소리 내어 말한 뒤 맞으면 「정답」, 틀리면 「오답」을 눌러요. 모르면 「패스」! 문제는 매번 섞여서 나오고, 오답과 패스는 다시 섞여서 또 나와요.</p>`;
 }
 function qDone(){
-  const tl = `정답 ${Q.ok} · 오답 ${Q.ng} · 패스 ${Q.pass}`, ms = Date.now()-Q.t0, k = "nk-qbest-"+day, best = +(lsGet(k)||0), rec = !best || ms < best; if (rec) lsSet(k, String(ms));
+  const tl = `정답 ${Q.ok} · 오답 ${Q.ng} · 패스 ${Q.pass}`, ms = Date.now()-Q.t0, k = (mode==="pic"?"nk-pbest-":"nk-qbest-")+day, best = +(lsGet(k)||0), rec = !best || ms < best; if (rec) lsSet(k, String(ms));
   qStop(); render(); if (typeof gSfx==="function") gSfx();
   const o = document.createElement("div"); o.className = "hatch"; o.setAttribute("role","dialog");
   o.innerHTML = `<div class="hatchbox"><div class="stage">
@@ -566,7 +577,7 @@ function render(){
   if (day==null){ homeView(); msgPop(); return; }
   if (!D){ $("#app").innerHTML = dayTop() + `<p class="hint">불러오는 중…</p>`; return; }
   stop();
-  $("#app").innerHTML = dayTop() + `<main class="wrap" style="gap:12px">${mode==="listen" ? listenView() : mode==="swap" ? swapView() : mode==="quiz" ? quizView() : testView()}</main>`;
+  $("#app").innerHTML = dayTop() + `<main class="wrap" style="gap:12px">${mode==="listen" ? listenView() : mode==="swap" ? swapView() : (mode==="quiz" || mode==="pic") ? quizView() : testView()}</main>`;
 }
 async function openDay(d){
   freeMic(); qStop(); recs = {}; day = d; D = null; cur = 0; pickV = -1; shown = true; mode = "listen"; render();
@@ -727,7 +738,7 @@ async function classView(){
   if (C.day && !D) cLoad(C.day); else classRender();
 }
 async function cLoad(d){
-  cStop(); gReset(); C.day = d; C.cur = 0; C.v = -1; C.shown = false; D = cFresh(d); classRender();
+  cStop(); gReset(); if (C.mode==="pgame" && !hasPic(d)) C.mode = "say"; C.day = d; C.cur = 0; C.v = -1; C.shown = false; D = cFresh(d); classRender();
   if (D) return;
   try{ const c = await api("t_day",{jwt:await jwt(), day:d}); c.t = Date.now(); cCache[d] = c;
     if (C.day!==d || location.hash!=="#class") return; D = c; classRender(); }
@@ -743,13 +754,13 @@ function classRender(){
   const bar = `<header class="cbar">
     ${C.day ? `<div class="seg"><button data-cdays>← Day 고르기</button></div>
     <select id="cDay" aria-label="Day">${days.map(d=>`<option value="${d}" ${d===C.day?"selected":""}>Day ${d}</option>`).join("")}</select>
-    <div class="seg">${seg("say","① 듣고 따라하기")}${seg("swap","② 바꿔 말하기")}${seg("all","7문장 한눈에")}${seg("game","낙낙게임")}</div>` : brand("전자칠판 수업 화면 · Day를 골라요")}
+    <div class="seg">${seg("say","① 듣고 따라하기")}${seg("swap","② 바꿔 말하기")}${seg("all","7문장 한눈에")}${seg("game","낙낙게임")}${hasPic(C.day) ? seg("pgame","그림 게임") : ""}</div>` : brand("전자칠판 수업 화면 · Day를 골라요")}
     <div class="seg grow">${C.day ? `<button id="cEnB" aria-pressed="${!C.en}">영어 가리기</button><button id="cKoB" aria-pressed="${!C.ko}">해석 가리기</button>` : ""}<button id="cFull">전체 화면</button><button id="cExit">나가기</button></div></header>`;
   if (!C.day){ $("#app").innerHTML = bar + `<div class="cdays">${days.map(d=>`<button data-cd="${d}">Day ${d}</button>`).join("")}</div>`; return; }
   if (!D){ $("#app").innerHTML = bar + `<p class="hint">불러오는 중…</p>`; return; }
   const S = D.rows, s = S[C.cur], w = C.v>=0 ? s.swaps[C.v] : null;
   let body;
-  if (C.mode==="game") body = gHtml();
+  if (C.mode==="game" || C.mode==="pgame") body = gHtml();
   else if (C.mode==="all"){
     body = `<section class="cstage"><div class="call">${S.map((x,i)=>`<div><button class="play" data-cplay="${i}" aria-label="${i+1}번 듣기">▶</button>${cEn(esc(x.en))}${cKo(x.ko)}</div>`).join("")}</div></section><div class="cnav">${rateHtml()}</div>`;
   } else {
@@ -777,11 +788,12 @@ function cRepeat(n){
 let G = null, gT = null, actx = null;
 const gRec = {};               // Day별 기록 {list, names}
 let gName = "", gEdit = null;
-const gList = () => (gRec[C.day] && gRec[C.day].list) || [];
+const gk = () => (C.mode==="pgame" ? "p" : "") + C.day, isG = () => C.mode==="game" || C.mode==="pgame";
+const gList = () => (gRec[gk()] && gRec[gk()].list) || [];
 const gSort = () => gList().sort((a,b)=>a.ms-b.ms);
 async function gLoad(){
-  const d = C.day; if (!d || gRec[d]) return;
-  try{ const r = await api("t_game_list",{jwt:await jwt(), day:d}); gRec[d] = r; if (C.day===d && C.mode==="game" && !G && location.hash==="#class") classRender(); }
+  const d = C.day, k = gk(), kind = C.mode==="pgame" ? "pic" : "ko"; if (!d || gRec[k]) return;
+  try{ const r = await api("t_game_list",{jwt:await jwt(), day:d, kind}); gRec[k] = r; if (gk()===k && isG() && !G && location.hash==="#class") classRender(); }
   catch(e){ if (e.status===401){ tSignOut(); tLogin("다시 로그인해 주세요."); } else toast("기록을 불러오지 못했어요."); }
 }
 const gFmt = ms => (ms/1000).toFixed(1)+"초";
@@ -799,10 +811,10 @@ function gStart(){
 }
 function gHtml(){
   if (!G){
-    const R = gRec[C.day], L = gSort();
+    const R = gRec[gk()], L = gSort(), pic = C.mode==="pgame";
     if (!R) gLoad();
-    return `<section class="cstage gintro"><p class="gq">낙낙게임 · Day ${C.day}</p>
-      <p class="step">누가 할까요? 이름을 고르고 시작해요. 한글 문장 7개를 영어로 빨리 말하면 돼요!</p>
+    return `<section class="cstage gintro"><p class="gq">${pic ? "그림 게임" : "낙낙게임"} · Day ${C.day}</p>
+      <p class="step">누가 할까요? 이름을 고르고 시작해요. ${pic ? "그림 7장을 보고 영어와 뜻을 빨리 말하면 돼요!" : "한글 문장 7개를 영어로 빨리 말하면 돼요!"}</p>
       <div class="gnames">${(R ? R.names : []).map(n=>`<button data-gn="${esc(n)}" aria-pressed="${n===gName}">${esc(n)}</button>`).join("")}</div>
       <div class="acts"><input class="field" id="gNameIn" maxlength="30" placeholder="이름 직접 쓰기" aria-label="이름 직접 쓰기"><button class="btn" id="gStart">시작!</button></div>
       ${!R ? `<p class="step">기록을 불러오는 중…</p>` : L.length ? `<div class="grec"><table><tr><th>등수</th><th>이름</th><th>기록</th><th>날짜</th><th></th></tr>
@@ -814,9 +826,9 @@ function gHtml(){
         : `<p class="step">아직 기록이 없어요. 첫 기록을 만들어 봐요!</p>`}</section>`;
   }
   const s = D.rows[G.q[0]], n = D.rows.length;
-  return `<section class="cstage"><div class="acts"><p class="step">${esc(G.name)} · 문제 ${G.done+1} / ${n}</p><span class="gtime" id="gTime">${gFmt(gNow())}</span></div>
-    <p class="gq">${esc(s.ko)}</p><p class="sit">${esc(s.sit||"")}</p>
-    ${G.open ? `<p class="res ${G.res}">${G.res==="ok" ? "정답! 👏" : "오답 — 나중에 한 번 더 나와요"}</p><p class="en gans">${esc(s.en)}</p>
+  return `<section class="cstage${C.mode==="pgame" ? " gpic"+(G.open?" open":"") : ""}"><div class="acts"><p class="step">${esc(G.name)} · 문제 ${G.done+1} / ${n}</p><span class="gtime" id="gTime">${gFmt(gNow())}</span></div>
+    ${C.mode==="pgame" ? picHtml(C.day, G.q[0]) : `<p class="gq">${esc(s.ko)}</p><p class="sit">${esc(s.sit||"")}</p>`}
+    ${G.open ? `<p class="res ${G.res}">${G.res==="ok" ? "정답! 👏" : "오답 — 나중에 한 번 더 나와요"}</p><p class="en gans">${esc(s.en)}</p>${C.mode==="pgame" ? `<p class="ko">${esc(s.ko)}</p>` : ""}
                <div class="acts"><button class="play" id="gPlay" aria-label="정답 듣기">▶</button><button class="btn" id="gNext">${G.res==="ok" && G.q.length===1 ? "끝!" : "다음 문제 →"}</button></div>`
              : `<div class="acts"><button class="btn pass" id="gPass">패스</button><button class="btn ng" id="gNg">오답</button><button class="btn okb" id="gOk">정답</button></div><p class="step">모르면 패스 · 틀리면 오답 — 다시 섞여서 또 나와요</p>`}
     <div class="tally"><span>정답 ${G.ok}</span><span>오답 ${G.ng}</span><span>패스 ${G.pass}</span></div></section>`;
@@ -833,13 +845,13 @@ function gSfx(){
   }catch(e){}
 }
 function gClear(){
-  clearInterval(gT); const ms = Math.max(100, Math.round(G.acc)), name = G.name, d = C.day, L = gList(), tl = `정답 ${G.ok} · 오답 ${G.ng} · 패스 ${G.pass}`;
+  clearInterval(gT); const ms = Math.max(100, Math.round(G.acc)), name = G.name, d = C.day, k = gk(), kind = C.mode==="pgame" ? "pic" : "ko", L = gList(), tl = `정답 ${G.ok} · 오답 ${G.ng} · 패스 ${G.pass}`;
   const best = L.length ? Math.min(...L.map(r=>r.ms)) : 0, rank = 1 + L.filter(r=>r.ms < ms).length;
   const row = {id:null, name, ms, created_at:new Date().toISOString()};
-  if (gRec[d]) gRec[d].list.push(row);
+  if (gRec[k]) gRec[k].list.push(row);
   // 기록은 자동으로 서버에 남긴다. 실패하면 화면에 알려 다시 저장할 수 있게 지운다.
-  jwt().then(j=>api("t_game_add",{jwt:j, day:d, name, ms})).then(r=>{ row.id = r.id; if (C.day===d && C.mode==="game" && !G && !document.querySelector(".hatch")) classRender(); })
-    .catch(()=>{ if (gRec[d]) gRec[d].list = gRec[d].list.filter(x=>x!==row); toast(`${name} 기록을 저장하지 못했어요. 인터넷을 확인해 주세요.`); if (C.day===d && C.mode==="game" && !G) classRender(); });
+  jwt().then(j=>api("t_game_add",{jwt:j, day:d, name, ms, kind})).then(r=>{ row.id = r.id; if (gk()===k && isG() && !G && !document.querySelector(".hatch")) classRender(); })
+    .catch(()=>{ if (gRec[k]) gRec[k].list = gRec[k].list.filter(x=>x!==row); toast(`${name} 기록을 저장하지 못했어요. 인터넷을 확인해 주세요.`); if (gk()===k && isG() && !G) classRender(); });
   G = null; classRender(); gSfx();
   const o = document.createElement("div"); o.className = "hatch"; o.setAttribute("role","dialog");
   o.innerHTML = `<div class="hatchbox gclear"><div class="stage">
@@ -849,7 +861,7 @@ function gClear(){
       <svg viewBox="0 0 100 110" class="h-top"><use href="#shelltop"/></svg>
       <svg viewBox="0 0 100 110" class="h-egg"><use href="#egg"/><path class="h-crack" d="M14 56 L26 48 L38 60 L50 46 L62 60 L74 48 L86 56" fill="none" stroke="#3A2A1F" stroke-width="3" stroke-linejoin="round"/></svg></div>
     <p class="gmc">MISSION CLEAR!</p>
-    <div class="h-late"><h2>${esc(name)} · ${gFmt(ms)} · ${rank}등!</h2><p>${tl}</p><p>${!best || ms < best ? "새 최고 기록이에요!" : `Day ${d} 최고 기록은 ${gFmt(best)}`}</p></div>
+    <div class="h-late"><h2>${kind==="pic" ? "그림 게임 · " : ""}${esc(name)} · ${gFmt(ms)} · ${rank}등!</h2><p>${tl}</p><p>${!best || ms < best ? "새 최고 기록이에요!" : `Day ${d} 최고 기록은 ${gFmt(best)}`}</p></div>
     <div class="acts h-late"><button class="btn" id="gAgain">다시 하기</button><button class="btn ghost" id="gClose">닫기</button></div></div>`;
   document.body.appendChild(o);
   const cols = ["#D8483E","#FFC93C","#2FA88A","#FFFFFF","#F29C94"];
@@ -873,7 +885,7 @@ document.addEventListener("click", e=>{
   if (!D) return;
   if (q("#gStart") || q("#gAgain")){ gStart(); return; }
   if (q("#gClose")){ gReset(); classRender(); return; }
-  if (C.mode==="game" && !G){
+  if (isG() && !G){
     if (b=q("[data-gn]")){ gName = gName===b.dataset.gn ? "" : b.dataset.gn; classRender(); return; }
     if (b=q("[data-ge]")){ const r = gList().find(x=>x.id===b.dataset.ge); if (!r) return; gEdit = r.id; classRender(); $("#gEName").value = r.name; $("#gESec").value = (r.ms/1000).toFixed(1); return; }
     if (q("#gECancel")){ gEdit = null; classRender(); return; }
@@ -882,7 +894,7 @@ document.addEventListener("click", e=>{
       jwt().then(j=>api("t_game_edit",{jwt:j, id:r.id, name, ms})).then(()=>{ r.name = name; r.ms = ms; gEdit = null; classRender(); toast("기록을 고쳤어요."); }).catch(()=>toast("고치지 못했어요. 다시 해 주세요.")); return; }
     if (b=q("[data-gd]")){ const id = b.dataset.gd; if (id==="null") return;
       if (!b.dataset.sure){ b.dataset.sure = "1"; b.textContent = "정말 삭제"; return; }
-      jwt().then(j=>api("t_game_del",{jwt:j, id})).then(()=>{ gRec[C.day].list = gList().filter(x=>x.id!==id); classRender(); toast("기록을 지웠어요."); }).catch(()=>toast("지우지 못했어요. 다시 해 주세요.")); return; }
+      jwt().then(j=>api("t_game_del",{jwt:j, id})).then(()=>{ gRec[gk()].list = gList().filter(x=>x.id!==id); classRender(); toast("기록을 지웠어요."); }).catch(()=>toast("지우지 못했어요. 다시 해 주세요.")); return; }
   }
   if (G){
     if (q("#gOk") || q("#gNg")){ const ok = !!q("#gOk"); G.acc = gNow(); G.t0 = 0; G.open = true; G.res = ok ? "ok" : "ng"; ok ? G.ok++ : G.ng++; classRender(); play(akey(G.q[0],-1), $("#gPlay")); return; }
@@ -904,7 +916,7 @@ document.addEventListener("change", e=>{ if (location.hash==="#class" && e.targe
 // 키보드·무선 발표기: ←→(PageUp·PageDown) 문장 이동, 스페이스 듣기/정답
 document.addEventListener("keydown", e=>{
   if (location.hash!=="#class" || !D || !C.day || C.mode==="all" || /^(SELECT|INPUT)$/.test(e.target.tagName)) return;
-  if (C.mode==="game"){ if (e.key===" " || e.key==="PageDown" || e.key==="ArrowRight"){ e.preventDefault(); const t = $("#gAgain") ? null : $("#gNext") || $("#gOk") || $("#gStart"); if (t) t.click(); } return; }
+  if (isG()){ if (e.key===" " || e.key==="PageDown" || e.key==="ArrowRight"){ e.preventDefault(); const t = $("#gAgain") ? null : $("#gNext") || $("#gOk") || $("#gStart"); if (t) t.click(); } return; }
   if (e.key==="ArrowRight" || e.key==="PageDown"){ e.preventDefault(); cGo(C.cur+1); }
   else if (e.key==="ArrowLeft" || e.key==="PageUp"){ e.preventDefault(); cGo(C.cur-1); }
   else if (e.key===" "){ e.preventDefault(); const t = C.mode==="say" ? $("#cPlay") : $("#cReveal") || $("#cAgain") || $("#cOrig"); if (t) t.click(); }
