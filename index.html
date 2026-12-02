@@ -451,6 +451,8 @@ function swapView(){
 }
 
 /* ---------- 랜덤 퀴즈: 한글 7문장이 섞여 나오고 영어로 말해 본다 ---------- */
+// 게임 공통: 패스·오답 문장을 남은 문제 사이 아무 자리에 섞어 넣는다(다른 문제가 남아 있으면 바로 다음에는 안 나온다)
+const reQ = (a, x) => { const k = a.length ? 1 + Math.floor(Math.random()*a.length) : 0; a.splice(k, 0, x); };
 let Q = null, qT = null;
 function qStart(){
   clearInterval(qT); const o = D.rows.map((_,i)=>i);
@@ -468,11 +470,11 @@ function quizView(){
   const s = D.rows[Q.q[0]];
   return `<section class="board"><div class="say"><p class="step">문제 ${Q.done+1} / ${D.rows.length} · <span id="qTime">${((Date.now()-Q.t0)/1000).toFixed(0)}초</span></p>
       <p class="en">${esc(s.ko)}</p><p class="ko" style="color:var(--sub);font-weight:500">${esc(s.sit||"")}</p>
-      ${Q.open ? `<p class="res ${Q.res}">${Q.res==="ok" ? "정답! 👏" : "괜찮아요, 뒤에서 한 번 더 나와요"}</p><p class="en" style="color:var(--violet)">${esc(s.en)}</p>
+      ${Q.open ? `<p class="res ${Q.res}">${Q.res==="ok" ? "정답! 👏" : "괜찮아요, 나중에 한 번 더 나와요"}</p><p class="en" style="color:var(--violet)">${esc(s.en)}</p>
         <div class="acts"><button class="play" id="qPlay" aria-label="정답 듣기">▶</button><button class="btn" id="qNext">${Q.res==="ok" && Q.q.length===1 ? "끝!" : "다음 →"}</button></div>`
       : `<div class="acts"><button class="btn pass" id="qPass">패스</button><button class="btn ng" id="qNg">오답</button><button class="btn okb" id="qOk">정답</button></div>`}
       <div class="tally"><span>정답 ${Q.ok}</span><span>오답 ${Q.ng}</span><span>패스 ${Q.pass}</span></div>
-    </div></section><p class="hint">소리 내어 말한 뒤 맞으면 「정답」, 틀리면 「오답」을 눌러요. 모르면 「패스」! 오답과 패스는 뒤에서 다시 나와요.</p>`;
+    </div></section><p class="hint">소리 내어 말한 뒤 맞으면 「정답」, 틀리면 「오답」을 눌러요. 모르면 「패스」! 문제는 매번 섞여서 나오고, 오답과 패스는 다시 섞여서 또 나와요.</p>`;
 }
 function qDone(){
   const tl = `정답 ${Q.ok} · 오답 ${Q.ng} · 패스 ${Q.pass}`, ms = Date.now()-Q.t0, k = "nk-qbest-"+day, best = +(lsGet(k)||0), rec = !best || ms < best; if (rec) lsSet(k, String(ms));
@@ -602,9 +604,9 @@ document.addEventListener("click", e=>{
   if (q("#qGo")){ qStart(); return; }
   if (Q){
     if (q("#qOk") || q("#qNg")){ const ok = !!q("#qOk"); Q.open = true; Q.res = ok ? "ok" : "ng"; ok ? Q.ok++ : Q.ng++; render(); play(akey(Q.q[0],-1), $("#qPlay")); return; }
-    if (q("#qPass")){ Q.pass++; Q.q.push(Q.q.shift()); render(); return; }
+    if (q("#qPass")){ Q.pass++; reQ(Q.q, Q.q.shift()); render(); return; }
     if (q("#qPlay")){ play(akey(Q.q[0],-1), $("#qPlay")); return; }
-    if (q("#qNext")){ stop(); const c = Q.q.shift(); if (Q.res==="ok") Q.done++; else Q.q.push(c); Q.open = false; Q.res = null; if (Q.q.length) render(); else qDone(); return; }
+    if (q("#qNext")){ stop(); const c = Q.q.shift(); if (Q.res==="ok") Q.done++; else reQ(Q.q, c); Q.open = false; Q.res = null; if (Q.q.length) render(); else qDone(); return; }
   }
   if (q("#recGo")){ recGo(); return; }
   if (q("#recStop")){ if (mr) mr.stop(); return; }
@@ -814,9 +816,9 @@ function gHtml(){
   const s = D.rows[G.q[0]], n = D.rows.length;
   return `<section class="cstage"><div class="acts"><p class="step">${esc(G.name)} · 문제 ${G.done+1} / ${n}</p><span class="gtime" id="gTime">${gFmt(gNow())}</span></div>
     <p class="gq">${esc(s.ko)}</p><p class="sit">${esc(s.sit||"")}</p>
-    ${G.open ? `<p class="res ${G.res}">${G.res==="ok" ? "정답! 👏" : "오답 — 뒤에서 한 번 더 나와요"}</p><p class="en gans">${esc(s.en)}</p>
+    ${G.open ? `<p class="res ${G.res}">${G.res==="ok" ? "정답! 👏" : "오답 — 나중에 한 번 더 나와요"}</p><p class="en gans">${esc(s.en)}</p>
                <div class="acts"><button class="play" id="gPlay" aria-label="정답 듣기">▶</button><button class="btn" id="gNext">${G.res==="ok" && G.q.length===1 ? "끝!" : "다음 문제 →"}</button></div>`
-             : `<div class="acts"><button class="btn pass" id="gPass">패스</button><button class="btn ng" id="gNg">오답</button><button class="btn okb" id="gOk">정답</button></div><p class="step">모르면 패스 · 틀리면 오답 — 둘 다 뒤에서 다시 나와요</p>`}
+             : `<div class="acts"><button class="btn pass" id="gPass">패스</button><button class="btn ng" id="gNg">오답</button><button class="btn okb" id="gOk">정답</button></div><p class="step">모르면 패스 · 틀리면 오답 — 다시 섞여서 또 나와요</p>`}
     <div class="tally"><span>정답 ${G.ok}</span><span>오답 ${G.ng}</span><span>패스 ${G.pass}</span></div></section>`;
 }
 // 알 깨지는 소리 + 삐약 소리 (파일 없이 만들어 낸다)
@@ -884,9 +886,9 @@ document.addEventListener("click", e=>{
   }
   if (G){
     if (q("#gOk") || q("#gNg")){ const ok = !!q("#gOk"); G.acc = gNow(); G.t0 = 0; G.open = true; G.res = ok ? "ok" : "ng"; ok ? G.ok++ : G.ng++; classRender(); play(akey(G.q[0],-1), $("#gPlay")); return; }
-    if (q("#gPass")){ G.pass++; G.q.push(G.q.shift()); classRender(); return; }
+    if (q("#gPass")){ G.pass++; reQ(G.q, G.q.shift()); classRender(); return; }
     if (q("#gPlay")){ play(akey(G.q[0],-1), $("#gPlay")); return; }
-    if (q("#gNext")){ stop(); const c = G.q.shift(); if (G.res==="ok") G.done++; else G.q.push(c); G.open = false; G.res = null; if (G.q.length){ G.t0 = Date.now(); classRender(); } else gClear(); return; }
+    if (q("#gNext")){ stop(); const c = G.q.shift(); if (G.res==="ok") G.done++; else reQ(G.q, c); G.open = false; G.res = null; if (G.q.length){ G.t0 = Date.now(); classRender(); } else gClear(); return; }
   }
   if (b=q("[data-cc]")){ cGo(+b.dataset.cc); return; }
   if ((b=q("[data-cstep]")) && !b.disabled){ cGo(C.cur + +b.dataset.cstep); return; }
