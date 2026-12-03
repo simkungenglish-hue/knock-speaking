@@ -321,7 +321,7 @@ async function api(a, body){
 
 /* ---------- 상태 ---------- */
 let token = lsGet("nk-token"), me = null, P = {heard:{},swap:{}}, tests = {}, days = [];
-let day = null, D = null, mode = "listen", cur = 0, pickV = -1, shown = true, rate = +(lsGet("nk-rate")||1);
+let day = null, D = null, mode = "listen", cur = 0, rate = +(lsGet("nk-rate")||1);
 let recs = {}, mr = null, stream = null, recTimer = null, busy = false, audio = null;
 const cache = {};
 const brand = sub => `<div class="brand"><svg viewBox="0 0 100 110" aria-hidden="true"><use href="#chick"/></svg><div><h1>낙낙회화</h1><p>${sub}</p></div></div>`;
@@ -421,8 +421,7 @@ function dayTop(){
     <div class="seg"><button data-home>← 울타리</button></div>
     <div class="seg" role="group" aria-label="학습 방식">
       <button data-mode="listen" aria-pressed="${mode==="listen"}">듣고 따라 말하기</button>
-      <button data-mode="swap" aria-pressed="${mode==="swap"}">바꿔 말하기</button>
-      <button data-mode="quiz" aria-pressed="${mode==="quiz"}">랜덤 퀴즈</button>${hasPic(day) ? `<button data-mode="pic" aria-pressed="${mode==="pic"}">그림 보고 말하기</button>` : ""}
+      <button data-mode="quiz" aria-pressed="${mode==="quiz"}">랜덤 퀴즈</button>
       <button data-mode="test" aria-pressed="${mode==="test"}">말하기 시험${t?" ✓":""}</button></div></header>`;
 }
 const rateBtns = `<div class="rate" role="group" aria-label="빠르기"><button data-rate="0.8" aria-pressed="${"${r8}"}">느리게</button><button data-rate="1" aria-pressed="${"${r1}"}">보통</button></div>`;
@@ -443,22 +442,6 @@ function listenView(){
 
 const mark = (t,hide) => esc(t).replace(/\{(.+?)\}/g,(_,w)=>`<span class="slot${hide?" hide":""}">${w}</span>`);
 const slotWord = t => (t.match(/\{(.+?)\}/)||["",""])[1];
-function swapView(){
-  const S = D.rows, s = S[cur], v = pickV, w = v>=0 ? s.swaps[v] : null;
-  const allDone = i => S[i].swaps.every((_,k)=>P.swap[sk(i,k)]);
-  return `<div class="pick" role="group" aria-label="문장 고르기">${S.map((_,i)=>`<button data-cur="${i}" aria-pressed="${i===cur}" class="${allDone(i)?"done":""}" aria-label="${i+1}번 문장">${i+1}</button>`).join("")}</div>
-    <section class="board">
-      <div class="orig"><span class="tag">원래 문장</span><button class="play" id="origPlay" aria-label="원래 문장 듣기">▶</button>
-        <p class="en">${mark(s.base,false)}</p><p class="ko">${esc(s.ko)}</p></div>
-      <div class="words" role="group" aria-label="바꿀 단어">${s.swaps.map((x,k)=>`<button class="word${P.swap[sk(cur,k)]?" done":""}" data-v="${k}" aria-pressed="${v===k}"><b>${esc(x[2])}</b><i>${esc(slotWord(x[0]))}</i></button>`).join("")}</div>
-      <div class="say">${w ? `
-        <p class="step">${shown ? "잘했어요! 듣고 한 번 더 따라 말해요" : "노란 칸에 이 단어를 넣어 영어로 말해 보세요"}</p>
-        <p class="en">${mark(w[0], !shown)}</p><p class="ko">${esc(w[1])}</p>
-        <div class="acts">${shown ? `<button class="play" id="again" aria-label="문장 듣기">▶</button>` : `<button class="btn" id="reveal">정답 듣기</button>`}${rateHtml()}</div>`
-        : `<p class="step">위에서 단어를 하나 골라요</p><p class="ko">노란 칸의 말을 고른 단어로 바꿔서 말하는 연습이에요.</p><div class="acts">${rateHtml()}</div>`}
-      </div></section>`;
-}
-
 /* ---------- 랜덤 퀴즈: 한글 7문장이 섞여 나오고 영어로 말해 본다 ---------- */
 // 게임 공통: 패스·오답 문장을 남은 문제 사이 아무 자리에 섞어 넣는다(다른 문제가 남아 있으면 바로 다음에는 안 나온다)
 const hasPic = d => !!(window.NK_PICS && NK_PICS[d] && NK_PICS[d].length);
@@ -474,21 +457,22 @@ function qStart(){
 }
 function qStop(){ clearInterval(qT); Q = null; }
 function quizView(){
-  const pic = mode==="pic", best = +(lsGet((pic?"nk-pbest-":"nk-qbest-")+day)||0);
-  if (!Q) return `<section class="board"><div class="say"><p class="step">${pic ? "그림 보고 말하기 · 그림 7장이 섞여서 나와요" : "랜덤 퀴즈 · 문장 7개가 섞여서 나와요"}</p>
-      <p class="en">${pic ? "그림을 보고 영어로 말하고, 뜻도 말해 봐요!" : "한글을 보고 영어로 말해 봐요!"}</p><p class="ko">${best ? `내 최고 기록 ${(best/1000).toFixed(0)}초` : "몇 초 만에 다 말할 수 있을까요?"}</p>
+  const best = +(lsGet("nk-qbest-"+day)||0);
+  if (!Q) return `<section class="board"><div class="say"><p class="step">랜덤 퀴즈 · 문장 7개가 섞여서 나와요</p>
+      <p class="en">한글을 보고 영어로 말해 봐요!</p><p class="ko">${best ? `내 최고 기록 ${(best/1000).toFixed(0)}초` : "몇 초 만에 다 말할 수 있을까요?"}</p>
       <div class="acts"><button class="btn" id="qGo">시작!</button></div></div></section>`;
   const s = D.rows[Q.q[0]];
   return `<section class="board"><div class="say"><p class="step">문제 ${Q.done+1} / ${D.rows.length} · <span id="qTime">${((Date.now()-Q.t0)/1000).toFixed(0)}초</span></p>
-      ${pic ? picHtml(day, Q.q[0]) : `<p class="en">${esc(s.ko)}</p><p class="ko" style="color:var(--sub);font-weight:500">${esc(s.sit||"")}</p>`}
-      ${Q.open ? `<p class="res ${Q.res}">${Q.res==="ok" ? "정답! 👏" : "괜찮아요, 나중에 한 번 더 나와요"}</p><p class="en" style="color:var(--violet)">${esc(s.en)}</p>${pic ? `<p class="ko">${esc(s.ko)}</p>` : ""}
-        <div class="acts"><button class="play" id="qPlay" aria-label="정답 듣기">▶</button><button class="btn" id="qNext">${Q.res==="ok" && Q.q.length===1 ? "끝!" : "다음 →"}</button></div>`
-      : `<div class="acts"><button class="btn pass" id="qPass">패스</button><button class="btn ng" id="qNg">오답</button><button class="btn okb" id="qOk">정답</button></div>`}
+      <p class="en">${esc(s.ko)}</p><p class="ko" style="color:var(--sub);font-weight:500">${esc(s.sit||"")}</p>
+      ${Q.open ? `<p class="en" style="color:var(--violet)">${esc(s.en)}</p>
+        <p class="step">내가 말한 것과 같았나요?</p>
+        <div class="acts"><button class="play" id="qPlay" aria-label="정답 듣기">▶</button><button class="btn ng" id="qNg">틀렸어요</button><button class="btn okb" id="qOk">맞았어요</button></div>`
+      : `<p class="step">먼저 영어로 소리 내어 말해 봐요</p><div class="acts"><button class="btn pass" id="qPass">패스</button><button class="btn" id="qShow">정답 확인</button></div>`}
       <div class="tally"><span>정답 ${Q.ok}</span><span>오답 ${Q.ng}</span><span>패스 ${Q.pass}</span></div>
-    </div></section><p class="hint">소리 내어 말한 뒤 맞으면 「정답」, 틀리면 「오답」을 눌러요. 모르면 「패스」! 문제는 매번 섞여서 나오고, 오답과 패스는 다시 섞여서 또 나와요.</p>`;
+    </div></section><p class="hint">영어로 말한 다음 「정답 확인」을 눌러요. 정답을 보고 맞았으면 「맞았어요」, 틀렸으면 「틀렸어요」! 틀린 문장과 패스한 문장은 뒤에 섞여서 다시 나와요.</p>`;
 }
 function qDone(){
-  const tl = `정답 ${Q.ok} · 오답 ${Q.ng} · 패스 ${Q.pass}`, ms = Date.now()-Q.t0, k = (mode==="pic"?"nk-pbest-":"nk-qbest-")+day, best = +(lsGet(k)||0), rec = !best || ms < best; if (rec) lsSet(k, String(ms));
+  const tl = `정답 ${Q.ok} · 오답 ${Q.ng} · 패스 ${Q.pass}`, ms = Date.now()-Q.t0, k = "nk-qbest-"+day, best = +(lsGet(k)||0), rec = !best || ms < best; if (rec) lsSet(k, String(ms));
   qStop(); render(); if (typeof gSfx==="function") gSfx();
   const o = document.createElement("div"); o.className = "hatch"; o.setAttribute("role","dialog");
   o.innerHTML = `<div class="hatchbox"><div class="stage">
@@ -577,10 +561,10 @@ function render(){
   if (day==null){ homeView(); msgPop(); return; }
   if (!D){ $("#app").innerHTML = dayTop() + `<p class="hint">불러오는 중…</p>`; return; }
   stop();
-  $("#app").innerHTML = dayTop() + `<main class="wrap" style="gap:12px">${mode==="listen" ? listenView() : mode==="swap" ? swapView() : (mode==="quiz" || mode==="pic") ? quizView() : testView()}</main>`;
+  $("#app").innerHTML = dayTop() + `<main class="wrap" style="gap:12px">${mode==="listen" ? listenView() : mode==="quiz" ? quizView() : testView()}</main>`;
 }
 async function openDay(d){
-  freeMic(); qStop(); recs = {}; day = d; D = null; cur = 0; pickV = -1; shown = true; mode = "listen"; render();
+  freeMic(); qStop(); recs = {}; day = d; D = null; cur = 0; mode = "listen"; render();
   try{ const c = cache[d]; if (c && Date.now()-c.t < 50*60000) D = c; else { D = await api("day",{token,day:d}); D.t = Date.now(); cache[d] = D; } }
   catch(e){ toast("문장을 불러오지 못했어요."); location.hash = ""; return; }
   if (day===d) render();
@@ -603,21 +587,17 @@ document.addEventListener("click", e=>{
   if (q("#out")){ token = null; lsSet("nk-token",null); me = null; tests = {}; P = {heard:{},swap:{}}; location.hash = ""; render(); return; }
   if ((b=q("[data-day]")) && !b.disabled){ location.hash = "day-"+b.dataset.day; return; }
   if (q("[data-home]")){ location.hash = ""; return; }
-  if (b=q("[data-mode]")){ if (mr) return; qStop(); mode = b.dataset.mode; cur = 0; pickV = -1; shown = true; render(); return; }
+  if (b=q("[data-mode]")){ if (mr) return; qStop(); mode = b.dataset.mode; cur = 0; render(); return; }
   if (b=q("[data-rate]")){ rate = +b.dataset.rate; lsSet("nk-rate",String(rate)); render(); return; }
   if (!D) return;
   if (b=q("[data-play]")){ const i = +b.dataset.play; play(akey(i,-1), b, ()=>{ P.heard[hk(i)] = Math.min((P.heard[hk(i)]||0)+1,3); saveSoon(); render(); }); return; }
-  if ((b=q("[data-cur]")) && !b.disabled){ cur = +b.dataset.cur; pickV = -1; shown = true; render(); return; }
-  if (q("#origPlay")){ play(akey(cur,-1), $("#origPlay")); return; }
-  if (b=q("[data-v]")){ pickV = +b.dataset.v; shown = false; render(); return; }
-  if (q("#reveal")){ shown = true; P.swap[sk(cur,pickV)] = 1; saveSoon(); render(); play(akey(cur,pickV), $("#again")); return; }
-  if (q("#again")){ play(akey(cur,pickV), $("#again")); return; }
+  if ((b=q("[data-cur]")) && !b.disabled){ cur = +b.dataset.cur; render(); return; }
   if (q("#qGo")){ qStart(); return; }
   if (Q){
-    if (q("#qOk") || q("#qNg")){ const ok = !!q("#qOk"); Q.open = true; Q.res = ok ? "ok" : "ng"; ok ? Q.ok++ : Q.ng++; render(); play(akey(Q.q[0],-1), $("#qPlay")); return; }
+    if (q("#qShow")){ Q.open = true; render(); play(akey(Q.q[0],-1), $("#qPlay")); return; }
     if (q("#qPass")){ Q.pass++; reQ(Q.q, Q.q.shift()); render(); return; }
     if (q("#qPlay")){ play(akey(Q.q[0],-1), $("#qPlay")); return; }
-    if (q("#qNext")){ stop(); const c = Q.q.shift(); if (Q.res==="ok") Q.done++; else reQ(Q.q, c); Q.open = false; Q.res = null; if (Q.q.length) render(); else qDone(); return; }
+    if (q("#qOk") || q("#qNg")){ stop(); const ok = !!q("#qOk"), c = Q.q.shift(); if (ok){ Q.ok++; Q.done++; } else { Q.ng++; reQ(Q.q, c); toast("이 문장은 뒤에서 다시 나와요"); } Q.open = false; if (Q.q.length) render(); else qDone(); return; }
   }
   if (q("#recGo")){ recGo(); return; }
   if (q("#recStop")){ if (mr) mr.stop(); return; }
@@ -702,7 +682,7 @@ async function tOpenDay(sid, d){
   tOpen = {sid, day:d};
   const o = document.createElement("div"); o.className = "tmod"; o.id = "tMod";
   o.innerHTML = `<div class="tmodbox" role="dialog" aria-label="${esc(nm)} Day ${d}"><div class="row"><h2>${esc(nm)} · Day ${d}</h2><span class="hint">${dsName[st]}${t&&t.note?" · "+esc(t.note):""}</span><button class="btn small ghost" id="tModX" style="margin-left:auto">닫기</button></div>
-    <div id="tModBody">${t ? `<p class="hint">녹음을 불러오는 중…</p>` : `<p class="hint">아직 말하기 시험을 내지 않았어요. ${st==="ready"?"듣기 21개를 다 채웠어요.":"듣기·바꿔 말하기를 하는 중이에요."}</p>`}</div>
+    <div id="tModBody">${t ? `<p class="hint">녹음을 불러오는 중…</p>` : `<p class="hint">아직 말하기 시험을 내지 않았어요. ${st==="ready"?"듣기 21개를 다 채웠어요.":"듣기를 하는 중이에요."}</p>`}</div>
     ${t ? `<div class="quick">${["통과! 아주 잘했어요 👏","발음이 정말 좋아요!","목소리를 조금 더 크게 해 볼까요?","끝까지 또박또박 다시 말해 봐요."].map(x=>`<button data-tq="${esc(x)}">${esc(x)}</button>`).join("")}</div>
       <div class="row"><input class="field" id="tNote" maxlength="200" placeholder="학생 앱에 보낼 메시지(선택)" aria-label="학생에게 보낼 메시지" style="flex:1 1 260px"><button class="btn small" data-tmark="pass">통과 + 메시지 보내기</button><button class="btn small ghost" data-tmark="retry">다시 녹음 요청</button></div>` : ""}
     <div class="row" style="border-top:2px dashed var(--line);padding-top:10px"><span class="hint">이 Day를 처음부터 다시 하게 하려면</span><button class="link danger" id="tDayDel">학습 지우기(녹음·진도 삭제)</button></div></div>`;
