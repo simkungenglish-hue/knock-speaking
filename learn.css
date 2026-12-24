@@ -1,0 +1,96 @@
+/* 새 학습(learn.js) 화면. 위 = 어디까지 왔는지, 가운데 = 그림, 아래 = 큰 버튼. 색·글꼴은 index.html 것을 그대로 쓴다 */
+#app.nl{max-width:860px;margin:0 auto;min-height:calc(100vh - 48px);min-height:calc(100dvh - 48px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;word-break:keep-all;font-size:16px}
+.nl h1,.nl h2,.nl p{margin:0}.nl h1,.nl h2{font-family:var(--f-display);font-weight:400}
+.nl .lbar{display:flex;align-items:center;gap:10px}
+.nl .lx{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--panel);font-size:18px}
+.nl .lsteps{flex:1;display:flex;gap:5px;min-width:0}
+.nl .lsteps button{flex:1;min-width:0;border:0;background:none;padding:0;display:grid;gap:3px;font-size:14px;font-weight:700;color:var(--sub);white-space:nowrap}
+.nl .lsteps button:disabled{cursor:default}
+.nl .lsteps i{height:10px;border-radius:9px;background:var(--line);overflow:hidden;display:block}
+.nl .lsteps i::after{content:"";display:block;height:100%;width:var(--w,0%);background:var(--ok);border-radius:9px;transition:width .4s}
+.nl .lsteps .now{color:var(--violet)}.nl .lsteps .now i::after{background:var(--violet)}
+.nl .lguide{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0}
+.nl .lguide img{width:58px;height:58px;flex:none;border-radius:50%;object-fit:cover;background:#FFF3C9}
+.nl .lguide p{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:9px 15px;font-family:var(--f-display);font-size:clamp(18px,2.6vw,23px);line-height:1.25}
+
+.nl .lstage{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;text-align:center}
+.nl .lpic{width:min(100%,46vh,430px);aspect-ratio:1;border-radius:26px;border:4px solid #fff;box-shadow:0 4px 0 var(--line);display:block;object-fit:cover;background:#fff}
+.nl .en{font-size:clamp(29px,6vw,46px);line-height:1.2}
+.nl .en .off{opacity:.32}.nl .en .on{color:var(--violet)}
+.nl .ko{font-weight:700;color:var(--sub);font-size:clamp(16px,2.4vw,20px)}
+.nl .lslot{background:var(--slot);border-radius:12px;padding:0 .3em;display:inline-block;min-width:2.6em}
+.nl .lfoot{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;min-height:92px;position:sticky;bottom:0;background:var(--bg)}
+.nl .lbtn{border:0;border-radius:999px;padding:15px 30px;min-height:58px;font-family:var(--f-display);font-size:21px;background:var(--play);color:var(--play-ink);box-shadow:0 4px 0 rgba(35,28,26,.22)}
+.nl .lbtn:active,.nl .lmic:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(35,28,26,.22)}
+.nl .lbtn.go{background:var(--violet);color:#fff}
+.nl .lbtn.sub{background:var(--panel);color:var(--ink);border:2px solid var(--line);box-shadow:none;font-size:18px;padding:10px 20px;min-height:50px}
+.nl .lbtn.big{font-size:25px;padding:18px 44px}
+.nl .lbtn:disabled{opacity:.45;cursor:default}
+.nl .lmic{width:92px;height:92px;border-radius:50%;border:0;background:var(--violet);box-shadow:0 5px 0 rgba(35,28,26,.22);display:grid;place-items:center;position:relative}
+.nl .lmic svg{width:44px;height:44px;fill:#fff;position:relative}
+.nl .lmic.live::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:var(--violet);opacity:.25;transform:scale(calc(1 + var(--v,0)*.7));transition:transform .08s}
+.nl .lturn{display:grid;justify-items:center;gap:6px;font-family:var(--f-display);font-size:20px;color:var(--violet)}
+
+/* 듣고 그림 고르기 */
+.nl .lthree{display:flex;justify-content:center;gap:14px;width:100%}
+.nl .lthree button{width:calc((100% - 28px)/3);border:5px solid #fff;padding:0;border-radius:24px;overflow:hidden;background:#fff;box-shadow:0 4px 0 var(--line);aspect-ratio:1}
+.nl .lthree img{width:100%;height:100%;display:block;object-fit:cover}
+.nl .lthree .good{border-color:var(--ok)}.nl .lthree .bad{opacity:.35;animation:lshake .4s}
+@keyframes lshake{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.nl .lbig{width:86px;height:86px;border-radius:50%;border:0;background:var(--play);box-shadow:0 5px 0 rgba(35,28,26,.22);display:grid;place-items:center}
+.nl .lbig svg{width:42px;height:42px;fill:var(--play-ink)}
+.nl .lbig.on{animation:lbeat .6s infinite alternate}@keyframes lbeat{to{transform:scale(1.08)}}
+
+/* 짝 찾기 */
+.nl .lcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(100%,62vh,540px)}
+.nl .lcards button{aspect-ratio:1;border:5px solid #fff;padding:0;border-radius:22px;overflow:hidden;box-shadow:0 4px 0 var(--line);display:grid;place-items:center;font-family:var(--f-display);font-size:44px;background:var(--grass)}
+.nl .lcards .s{background:var(--play)}.nl .lcards .up{background:#fff}.nl .lcards svg{width:44%;fill:var(--play-ink)}
+.nl .lcards img{width:100%;height:100%;object-fit:cover;display:block}.nl .lcards b{font-weight:400;font-size:clamp(17px,3vw,25px);line-height:1.15;padding:4px;color:#D8483E}
+.nl .lcards .good{border-color:var(--ok)}
+
+/* 한 단어 바꾸기 */
+.nl .lwords{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;max-width:660px}
+.nl .lwords button{border:4px solid var(--line);background:var(--panel);border-radius:22px;padding:8px 8px 10px;display:grid;justify-items:center;gap:2px;position:relative;grid-template-rows:auto 1fr auto}
+.nl .lwords img{width:100%;max-width:170px;aspect-ratio:1;object-fit:cover;border-radius:14px}
+.nl .lwords b{font-family:var(--f-display);font-weight:400;font-size:clamp(17px,2.8vw,25px);color:var(--violet);line-height:1.1;align-self:center;overflow-wrap:anywhere}
+.nl .lwords span{font-size:14px;color:var(--sub);font-weight:700}
+.nl .lwords .sel{border-color:var(--violet)}
+.nl .lwords .did::after{content:"✓";position:absolute;top:-10px;right:-6px;width:32px;height:32px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-weight:700}
+
+/* 병아리와 대화 */
+.nl .ltalk{display:grid;gap:10px;width:100%;max-width:600px}
+.nl .lb{max-width:86%;border-radius:22px;padding:10px 18px;text-align:left}
+.nl .lb .en{font-size:clamp(22px,4vw,31px)}.nl .lb .ko{font-size:15px}
+.nl .lb.you{justify-self:start;background:var(--panel);border:2px solid var(--line);border-bottom-left-radius:5px}
+.nl .lb.me{justify-self:end;background:var(--slot);border-bottom-right-radius:5px;min-width:9em;text-align:center}
+.nl .lb.wait .en{opacity:.55}
+.nl .lpic.mini{width:min(100%,25vh,280px)}
+
+/* 보내기 */
+.nl .lrows{display:grid;grid-auto-rows:1fr;gap:9px;width:100%}
+.nl .lrow{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:8px 12px;display:grid;grid-template-columns:62px minmax(0,1fr);gap:4px 12px;align-items:center;text-align:left}
+.nl .lrow.sel{border-color:var(--violet)}
+.nl .lrow img{width:62px;height:62px;border-radius:14px;object-fit:cover;grid-row:1/3}
+.nl .lrow b{font-family:var(--f-display);font-weight:400;font-size:20px;line-height:1.15}
+.nl .ltakes{display:flex;gap:7px;flex-wrap:wrap}
+.nl .ltakes button{border:2px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;min-height:42px;font-weight:700;font-size:14px;white-space:nowrap}
+.nl .ltakes [aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.nl .ltakes .need{border-color:var(--violet);color:var(--violet)}
+@media(min-width:760px){.nl .lrows{grid-template-columns:1fr 1fr}}
+
+/* Day 첫 화면 */
+.nl .lhome{gap:16px}.nl .lhome h1{font-size:32px}
+.nl .lnest{background:var(--grass);border:4px solid var(--wood);border-radius:30px;width:min(100%,520px);padding:18px;display:grid;justify-items:center;gap:8px}
+.nl .lnest svg{width:min(36vh,210px);height:auto;overflow:visible}.nl .lnest img{width:min(38vh,250px);aspect-ratio:1;object-fit:cover;border-radius:24px}
+.nl .lnest h2{font-size:25px}
+.nl .lsub{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.nl .wob{transform-origin:50% 92%;animation:lwob 1.4s ease-in-out}
+@keyframes lwob{20%{transform:rotate(-9deg)}40%{transform:rotate(9deg)}60%{transform:rotate(-9deg)}80%{transform:rotate(6deg)}}
+.nl .pop{animation:lpop .7s cubic-bezier(.3,1.6,.5,1)}@keyframes lpop{from{transform:scale(.2);opacity:0}}
+@media(max-width:560px){
+ #app.nl{gap:9px}.nl .lsteps button{font-size:11px}.nl .lguide img{width:48px;height:48px}
+ .nl .lthree{flex-wrap:wrap;gap:10px}.nl .lthree button{width:min(46%,24vh)}
+ .nl .lwords{gap:7px}.nl .lwords button{padding:5px 4px 8px;border-width:3px}
+ .nl .lrow{grid-template-columns:52px minmax(0,1fr)}.nl .lrow img{width:52px;height:52px}
+ .nl .lpic{width:min(100%,38vh)}.nl .lpic.mini{width:min(100%,24vh)}
+}

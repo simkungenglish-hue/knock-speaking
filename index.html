@@ -282,6 +282,7 @@ body.cls .wrap{max-width:none}
 @media (max-width:480px){ .grid{grid-template-columns:minmax(0,1fr)} .card{min-height:0} .brand h1{font-size:23px} .slots{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px} }
 @media (prefers-reduced-motion:reduce){ *{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important} }
 </style>
+<link rel="stylesheet" href="learn.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -301,6 +302,7 @@ body.cls .wrap{max-width:none}
 
 <div class="wrap" id="app"></div>
 <script src="pics.js"></script>
+<script src="learn.js"></script>
 
 <script>
 const FN = "https://jqjkabyvnmsfapfemynh.supabase.co/functions/v1/nk";
@@ -411,7 +413,7 @@ function homeView(){
       <div class="slots">${Array.from({length:TOTAL},(_,k)=>{ const d=k+1, t=tests[d], on=days.includes(d);
         return `<button class="slotb${t?" has":""}" data-day="${d}" ${on?"":"disabled"} aria-label="Day ${d}${t?" 병아리":on?" 알":" 준비 중"}">
           ${t&&t.status==="retry"?`<i class="flag">다시</i>`:t&&t.status==="pass"?`<i class="flag pass">통과</i>`:""}${slotSvg(d,!!t)}<span>Day ${d}</span></button>`; }).join("")}</div></section>
-    ${instHtml()}<p class="hint">알을 눌러 그날 문장을 공부해요. 말하기 시험까지 끝내면 병아리가 태어나서 울타리에 모여요. 흐린 알은 준비 중이에요.</p>`;
+    ${instHtml()}<p class="hint">알을 눌러 그날 문장을 공부해요. 끝까지 말하고 녹음을 내면 병아리가 태어나서 울타리에 모여요. 흐린 알은 준비 중이에요.</p>`;
 }
 
 /* ---------- Day 화면 ---------- */
@@ -419,10 +421,10 @@ function dayTop(){
   const t = tests[day];
   return `<header class="top">${brand(`Day ${day} · 문장 7개`)}
     <div class="seg"><button data-home>← 울타리</button></div>
-    <div class="seg" role="group" aria-label="학습 방식">
+    ${!D ? "" : Learn.isNew(D) ? `<div class="seg"><button data-mode="new">오늘의 학습</button><button data-mode="quiz" aria-pressed="true">랜덤 퀴즈</button></div>` : `<div class="seg" role="group" aria-label="학습 방식">
       <button data-mode="listen" aria-pressed="${mode==="listen"}">듣고 따라 말하기</button>
       <button data-mode="quiz" aria-pressed="${mode==="quiz"}">랜덤 퀴즈</button>
-      <button data-mode="test" aria-pressed="${mode==="test"}">말하기 시험${t?" ✓":""}</button></div></header>`;
+      <button data-mode="test" aria-pressed="${mode==="test"}">말하기 시험${t?" ✓":""}</button></div>`}</header>`;
 }
 const rateBtns = `<div class="rate" role="group" aria-label="빠르기"><button data-rate="0.8" aria-pressed="${"${r8}"}">느리게</button><button data-rate="1" aria-pressed="${"${r1}"}">보통</button></div>`;
 const rateHtml = () => rateBtns.replace("${r8}", rate===0.8).replace("${r1}", rate===1);
@@ -557,20 +559,28 @@ function hatch(){
 
 /* ---------- 그리기·이동 ---------- */
 function render(){
+  if (Learn.on) return; // 새 학습을 하는 동안에는 화면을 바꾸지 않는다
+  $("#app").className = "wrap";
   if (!token){ joinView(); return; }
   if (day==null){ homeView(); msgPop(); return; }
   if (!D){ $("#app").innerHTML = dayTop() + `<p class="hint">불러오는 중…</p>`; return; }
   stop();
+  if (mode==="new"){ Learn.home(); return; }
   $("#app").innerHTML = dayTop() + `<main class="wrap" style="gap:12px">${mode==="listen" ? listenView() : mode==="quiz" ? quizView() : testView()}</main>`;
+}
+async function dayData(d, min=50){
+  const c = cache[d]; if (c && Date.now()-c.t < min*60000) return c;
+  const n = await api("day",{token,day:d}); n.t = Date.now(); return cache[d] = n;
 }
 async function openDay(d){
   freeMic(); qStop(); recs = {}; day = d; D = null; cur = 0; mode = "listen"; render();
-  try{ const c = cache[d]; if (c && Date.now()-c.t < 50*60000) D = c; else { D = await api("day",{token,day:d}); D.t = Date.now(); cache[d] = D; } }
+  try{ const c = await dayData(d); if (day!==d) return; D = c; if (Learn.isNew(c)) mode = "new"; }
   catch(e){ toast("문장을 불러오지 못했어요."); location.hash = ""; return; }
   if (day===d) render();
 }
 function route(){
   const h = location.hash.slice(1);
+  Learn.stop(); $("#app").className = "wrap";
   clearTimeout(repT); gReset(); document.body.classList.toggle("cls", h==="class");
   if (h==="teacher"){ freeMic(); stop(); day = null; D = null; teacherView(); return; }
   if (h==="class"){ classView(); return; }
