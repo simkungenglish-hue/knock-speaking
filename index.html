@@ -73,6 +73,9 @@ button{cursor:pointer}
 .slotb.has{background:rgba(255,255,255,.8)}
 .flag{position:absolute;top:4px;right:4px;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;background:var(--rec);color:#fff}
 .flag.pass{background:var(--ok)}
+.slotb.lock svg:not(.lk){opacity:.4}
+.slotb .lk{position:absolute;top:34%;left:50%;width:22px;height:22px;margin:-4px 0 0 -11px;aspect-ratio:auto;color:var(--sub)}
+.seg [data-mode][aria-disabled=true]{opacity:.45}
 .done-all{background:var(--play);color:var(--play-ink);border-radius:16px;padding:12px 16px;font-family:var(--f-display);font-size:20px;text-align:center}
 .hint{margin:0;font-size:13px;color:var(--sub)}
 
@@ -404,16 +407,24 @@ function msgPop(){
   document.body.appendChild(o); if (pass && typeof gSfx==="function") gSfx();
   o.querySelector("#msgOk").addEventListener("click",()=>o.remove());
 }
+// 순서대로: 앞 Day의 녹음을 내야 다음 Day가 열린다. 이미 낸 Day는 늘 열려 있고, 선생님 체험은 어디든 간다.
+const trial = () => !!lsGet("nk-trial");
+const dayOpen = d => d===1 || !!tests[d] || trial() || (!!tests[d-1] && tests[d-1].status!=="retry");
+const dayWait = d => { while (!dayOpen(d)) d--; toast(`Day ${d} 학습을 먼저 끝내야 열려요.`); };
+// 예전 화면(Day 안)도 듣기 → 퀴즈 → 시험 차례로 연다.
+const heardAll = () => D.rows.every((_,i)=>heardOf(day,i)>=3);
+const modeWait = m => trial() || tests[day] || Learn.isNew(D) ? "" : m!=="listen" && !heardAll() ? "7문장을 세 번씩 듣고 따라 말하면 열려요." : m==="test" && !P.swap[day+"-quiz"] ? "랜덤 퀴즈를 끝까지 풀면 열려요." : "";
+const LOCK = `<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="4" y="10.5" width="16" height="11" rx="3" fill="currentColor"/></svg>`;
 function homeView(){
   const got = Object.keys(tests).length;
   $("#app").innerHTML = `<header class="top">${brand("스텔라의 심쿵영어 · 듣고, 따라 말하고, 바꿔 말해요")}
       <div class="seg"><span class="who">${esc(me)} 친구</span>${lsGet("nk-trial") ? `<button class="btn small" id="backT">선생님 화면으로</button>` : `<button class="link" id="out">다른 이름으로</button>`}</div></header>
     ${got>=TOTAL ? `<div class="done-all">병아리 30마리를 다 모았어요! 낙낙회화 끝!</div>` : ""}${msgBox()}
     <section class="coop"><div class="coophead"><h2>병아리 울타리</h2><b>${got} / ${TOTAL}마리</b></div>
-      <div class="slots">${Array.from({length:TOTAL},(_,k)=>{ const d=k+1, t=tests[d], on=days.includes(d);
-        return `<button class="slotb${t?" has":""}" data-day="${d}" ${on?"":"disabled"} aria-label="Day ${d}${t?" 병아리":on?" 알":" 준비 중"}">
+      <div class="slots">${Array.from({length:TOTAL},(_,k)=>{ const d=k+1, t=tests[d], on=days.includes(d), lock=on&&!dayOpen(d);
+        return `<button class="slotb${t?" has":""}${lock?" lock":""}" data-day="${d}" ${on?"":"disabled"} aria-label="Day ${d}${t?" 병아리":lock?" 잠김":on?" 알":" 준비 중"}">${lock?LOCK:""}
           ${t&&t.status==="retry"?`<i class="flag">다시</i>`:t&&t.status==="pass"?`<i class="flag pass">통과</i>`:""}${slotSvg(d,!!t)}<span>Day ${d}</span></button>`; }).join("")}</div></section>
-    ${instHtml()}<p class="hint">알을 눌러 그날 문장을 공부해요. 끝까지 말하고 녹음을 내면 병아리가 태어나서 울타리에 모여요. 흐린 알은 준비 중이에요.</p>`;
+    ${instHtml()}<p class="hint">알을 눌러 그날 문장을 공부해요. 끝까지 말하고 녹음을 내면 병아리가 태어나고, 다음 알이 열려요.${trial()?" (선생님 체험에서는 모든 Day가 열려 있어요.)":""}</p>`;
 }
 
 /* ---------- Day 화면 ---------- */
@@ -423,8 +434,8 @@ function dayTop(){
     <div class="seg"><button data-home>← 울타리</button></div>
     ${!D ? "" : Learn.isNew(D) ? `<div class="seg"><button data-mode="new">오늘의 학습</button><button data-mode="quiz" aria-pressed="true">랜덤 퀴즈</button></div>` : `<div class="seg" role="group" aria-label="학습 방식">
       <button data-mode="listen" aria-pressed="${mode==="listen"}">듣고 따라 말하기</button>
-      <button data-mode="quiz" aria-pressed="${mode==="quiz"}">랜덤 퀴즈</button>
-      <button data-mode="test" aria-pressed="${mode==="test"}">말하기 시험${t?" ✓":""}</button></div>`}</header>`;
+      <button data-mode="quiz" aria-pressed="${mode==="quiz"}" aria-disabled="${!!modeWait("quiz")}">랜덤 퀴즈</button>
+      <button data-mode="test" aria-pressed="${mode==="test"}" aria-disabled="${!!modeWait("test")}">말하기 시험${t?" ✓":""}</button></div>`}</header>`;
 }
 const rateBtns = `<div class="rate" role="group" aria-label="빠르기"><button data-rate="0.8" aria-pressed="${"${r8}"}">느리게</button><button data-rate="1" aria-pressed="${"${r1}"}">보통</button></div>`;
 const rateHtml = () => rateBtns.replace("${r8}", rate===0.8).replace("${r1}", rate===1);
@@ -438,7 +449,7 @@ function listenView(){
       <div class="foot"><button class="play" data-play="${i}" aria-label="${i+1}번 문장 듣기">▶</button>
         <div class="dots" aria-label="따라 말한 횟수 ${n}번">${[0,1,2].map(k=>`<i class="dot${k<n?" on":""}"></i>`).join("")}</div></div></article>`; }).join("")
   + `<aside class="card side"><h2>Day ${day} 오늘의 알</h2>
-      <div><div class="big">${total} / ${S.length*3}</div><p>▶를 누르고 듣고, 큰 소리로 따라 말하면 알이 하나씩 채워져요. 하고 싶은 공부부터 골라서 해도 돼요.</p></div>
+      <div><div class="big">${total} / ${S.length*3}</div><p>▶를 누르고 듣고, 큰 소리로 따라 말하면 알이 하나씩 채워져요. 다 채우면 랜덤 퀴즈가 열리고, 퀴즈를 끝내면 말하기 시험이 열려요.</p></div>
       ${rateHtml()}</aside></div>`;
 }
 
@@ -474,6 +485,7 @@ function quizView(){
     </div></section><p class="hint">영어로 말한 다음 「정답 확인」을 눌러요. 정답을 보고 맞았으면 「맞았어요」, 틀렸으면 「틀렸어요」! 틀린 문장과 패스한 문장은 뒤에 섞여서 다시 나와요.</p>`;
 }
 function qDone(){
+  P.swap[day+"-quiz"] = 1; saveSoon();
   const tl = `정답 ${Q.ok} · 오답 ${Q.ng} · 패스 ${Q.pass}`, ms = Date.now()-Q.t0, k = "nk-qbest-"+day, best = +(lsGet(k)||0), rec = !best || ms < best; if (rec) lsSet(k, String(ms));
   qStop(); render(); if (typeof gSfx==="function") gSfx();
   const o = document.createElement("div"); o.className = "hatch"; o.setAttribute("role","dialog");
@@ -585,6 +597,7 @@ function route(){
   if (h==="teacher"){ freeMic(); stop(); day = null; D = null; teacherView(); return; }
   if (h==="class"){ classView(); return; }
   const m = /^day-(\d+)$/.exec(h), d = m && +m[1];
+  if (token && d && days.includes(d) && !dayOpen(d)){ dayWait(d); location.hash = ""; return; }
   if (token && d && days.includes(d)){ if (d!==day) openDay(d); else render(); }
   else { freeMic(); qStop(); stop(); day = null; D = null; render(); }
 }
@@ -595,9 +608,9 @@ document.addEventListener("click", e=>{
   let b;
   if (q("#backT")){ freeMic(); stop(); token = lsGet("nk-token-prev"); lsSet("nk-token",token); lsSet("nk-token-prev",null); lsSet("nk-trial",null); me = null; tests = {}; P = {heard:{},swap:{}}; day = null; D = null; location.hash = "teacher"; return; }
   if (q("#out")){ token = null; lsSet("nk-token",null); me = null; tests = {}; P = {heard:{},swap:{}}; location.hash = ""; render(); return; }
-  if ((b=q("[data-day]")) && !b.disabled){ location.hash = "day-"+b.dataset.day; return; }
+  if ((b=q("[data-day]")) && !b.disabled){ if (!dayOpen(+b.dataset.day)){ dayWait(+b.dataset.day); return; } location.hash = "day-"+b.dataset.day; return; }
   if (q("[data-home]")){ location.hash = ""; return; }
-  if (b=q("[data-mode]")){ if (mr) return; qStop(); mode = b.dataset.mode; cur = 0; render(); return; }
+  if (b=q("[data-mode]")){ if (mr) return; const w = modeWait(b.dataset.mode); if (w){ toast(w); return; } qStop(); mode = b.dataset.mode; cur = 0; render(); return; }
   if (b=q("[data-rate]")){ rate = +b.dataset.rate; lsSet("nk-rate",String(rate)); render(); return; }
   if (!D) return;
   if (b=q("[data-play]")){ const i = +b.dataset.play; play(akey(i,-1), b, ()=>{ P.heard[hk(i)] = Math.min((P.heard[hk(i)]||0)+1,3); saveSoon(); render(); }); return; }
