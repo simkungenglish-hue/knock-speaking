@@ -563,7 +563,7 @@ function hatch(){
       <svg viewBox="0 0 100 110" class="h-bot"><use href="#shellbot"/></svg>
       <svg viewBox="0 0 100 110" class="h-top"><use href="#shelltop"/></svg>
       <svg viewBox="0 0 100 110" class="h-egg"><use href="#egg"/><path class="h-crack" d="M14 56 L26 48 L38 60 L50 46 L62 60 L74 48 L86 56" fill="none" stroke="#3A2A1F" stroke-width="3" stroke-linejoin="round"/></svg></div>
-    <div class="h-late"><h2>Day ${day} 병아리가 태어났어요!</h2><p>${got>=TOTAL ? "30마리를 다 모았어요. 낙낙회화 끝!" : `울타리에 ${got}마리가 모였어요.`}</p></div>
+    <div class="h-late"><h2 style="word-break:keep-all;text-wrap:balance">Day ${day} 병아리가 태어났어요!</h2><p>${got>=TOTAL ? "30마리를 다 모았어요. 낙낙회화 끝!" : `울타리에 ${got}마리가 모였어요.`}</p></div>
     <button class="btn h-late" id="hatchOk">울타리로 가기</button></div>`;
   document.body.appendChild(o);
   o.querySelector("#hatchOk").addEventListener("click",()=>{ o.remove(); location.hash = ""; });
