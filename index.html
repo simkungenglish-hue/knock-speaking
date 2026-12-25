@@ -370,19 +370,23 @@ document.addEventListener("click", async e=>{
 });
 if ("serviceWorker" in navigator) addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 
-/* ---------- 들어가기 ---------- */
+/* ---------- 들어가기 (학생·선생님 함께: 4자리는 학생, 6자리는 선생님) ---------- */
 function joinView(msg){
   $("#app").innerHTML = `<header class="top">${brand("스텔라의 심쿵영어")}</header>
   <form class="join" id="joinF"><h2>이름과 비밀번호를 써 주세요</h2>
     <label>이름<input id="jName" autocomplete="username" maxlength="30" required></label>
-    <label>비밀번호 (숫자 4자리)<input id="jPin" type="password" inputmode="numeric" pattern="[0-9]{4}" autocomplete="current-password" maxlength="4" required></label>
+    <label>비밀번호<input id="jPin" type="password" inputmode="numeric" pattern="[0-9]{4}|[0-9]{6}" title="학생은 숫자 4자리, 선생님은 숫자 6자리" autocomplete="current-password" maxlength="6" required></label>
     <p class="msg" id="jMsg">${esc(msg||"")}</p>
     <button class="btn" id="jGo">시작하기</button>
-    <p class="hint">비밀번호를 잊어버렸으면 선생님께 말해 주세요.</p></form>${instHtml()}`;
+    <p class="hint">학생은 숫자 4자리, 선생님은 숫자 6자리예요.<br>잊어버렸으면 선생님께 말해 주세요.</p></form>${instHtml()}`;
   $("#joinF").addEventListener("submit", async e=>{
     e.preventDefault(); $("#jGo").disabled = true; $("#jMsg").textContent = "";
-    try{ const r = await api("join",{name:$("#jName").value, pin:$("#jPin").value}); token = r.token; lsSet("nk-token",token); lsSet("nk-trial",null); await boot(); }
-    catch(err){ $("#jGo").disabled = false; $("#jMsg").textContent = err.status===429 ? "여러 번 틀렸어요. 10분 뒤에 다시 해 주세요." : err.status===401 ? "이름이나 비밀번호가 맞지 않아요." : "들어가지 못했어요. 잠시 뒤 다시 해 주세요."; }
+    const name = $("#jName").value, pin = $("#jPin").value;
+    try{
+      if (pin.length===6){ tSave(await api("t_login",{name,pin})); if (/^#(teacher|class)$/.test(location.hash)) route(); else location.hash = "teacher"; return; }
+      const r = await api("join",{name,pin}); token = r.token; lsSet("nk-token",token); lsSet("nk-trial",null);
+      if (location.hash) history.replaceState(null,"",location.pathname); await boot(); }
+    catch(err){ $("#jGo").disabled = false; $("#jMsg").textContent = err.status===429 ? "여러 번 틀렸어요. 10분 뒤에 다시 해 주세요." : err.message==="teacher" ? "이 계정은 낙낙회화 선생님으로 등록되어 있지 않아요." : err.status===401 ? "이름이나 비밀번호가 맞지 않아요." : "들어가지 못했어요. 잠시 뒤 다시 해 주세요."; }
   });
 }
 
@@ -630,7 +634,7 @@ document.addEventListener("click", e=>{
 });
 async function boot(){
   if (location.hash==="#teacher" || location.hash==="#class"){ route(); return; }
-  if (!token){ render(); return; }
+  if (!token){ if (tGet()) location.hash = "teacher"; else render(); return; } // 선생님이 로그인해 둔 기기는 바로 선생님 화면
   try{ const s = await api("state",{token}); me = s.name; P = Object.assign({heard:{},swap:{}}, s.progress); P.heard = P.heard||{}; P.swap = P.swap||{};
     tests = {}; s.tests.forEach(t=>tests[t.day] = t); days = s.days; route(); }
   catch(e){ if (e.status===401){ token = null; lsSet("nk-token",null); joinView("다시 들어와 주세요."); } else { $("#app").innerHTML = `<p class="hint">연결하지 못했어요. 인터넷을 확인하고 새로 고쳐 주세요.</p>`; } }
@@ -656,16 +660,7 @@ async function teacherView(){
   $("#app").innerHTML = `<header class="top">${brand("선생님 화면")}</header><p class="hint">불러오는 중…</p>`;
   tLoad();
 }
-function tLogin(msg){
-  $("#app").innerHTML = `<header class="top">${brand("선생님 화면")}</header>
-  <form class="join" id="tF"><h2>선생님 로그인</h2><p class="hint">심쿵클카와 같은 이름·숫자 6자리예요.</p>
-    <label>이름<input id="tName" autocomplete="username" required></label>
-    <label>숫자 6자리<input id="tPin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
-    <p class="msg" id="tMsg">${esc(msg)}</p><button class="btn" id="tGo">들어가기</button></form>`;
-  $("#tF").addEventListener("submit", async e=>{ e.preventDefault(); $("#tGo").disabled = true;
-    try{ const r = await api("t_login",{name:$("#tName").value, pin:$("#tPin").value}); tSave(r); location.hash==="#class" ? classView() : tLoad(r.jwt); }
-    catch(err){ $("#tGo").disabled = false; $("#tMsg").textContent = err.status===429 ? "여러 번 틀렸어요. 10분 뒤에 다시 해 주세요." : err.message==="teacher" ? "이 계정은 낙낙회화 선생님으로 등록되어 있지 않아요." : "이름이나 숫자가 맞지 않아요."; } });
-}
+const tLogin = msg => joinView(msg);
 async function tLoad(j){
   try{ T = await api("t_list",{jwt:j || await jwt()}); }
   catch(e){ if (e.status===401){ tSignOut(); tLogin("다시 로그인해 주세요."); } else $("#app").innerHTML = `<p class="hint">불러오지 못했어요. 새로 고쳐 주세요.</p>`; return; }
