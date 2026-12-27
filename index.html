@@ -190,9 +190,6 @@ th{font-size:13px;color:var(--sub)}
 .tcard .acts{justify-content:flex-start}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--sub);align-items:center}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;background:var(--bg)}
-.tq{display:flex;flex-wrap:wrap;gap:8px}
-.tqw{overflow-x:auto}.tqt{width:100%;border-collapse:collapse}.tqt th,.tqt td{padding:8px 10px;text-align:left;vertical-align:middle;border-top:1px solid var(--line)}.tqt thead th{border-top:0;font-size:14px}.tqt tbody th{white-space:nowrap;font-size:16px;color:var(--ink)}.tqt .dt{white-space:nowrap}.tqt small{font-weight:400;margin-left:4px}
-.tq button{border:2px solid #3B82C4;background:var(--panel);border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px}
 .tmod{position:fixed;inset:0;z-index:70;background:rgba(35,28,26,.6);display:grid;place-items:center;padding:16px}
 .tmodbox{background:var(--panel);border-radius:22px;padding:20px;width:min(860px,100%);max-height:92vh;overflow:auto;display:grid;gap:12px}
 .tmodbox h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:24px}
@@ -676,23 +673,9 @@ function dayState(sid, d){
   return n>=21 ? "ready" : n>0 || Object.keys(p.swap||{}).some(k=>k.startsWith(d+"-")) ? "part" : "";
 }
 const dsName = {"":"아직", part:"듣기 중", ready:"시험 볼 수 있음", submitted:"새로 제출", pass:"통과", retry:"다시 요청"};
-// 확인할 녹음 표: 학생별 › 학습 날짜별 › Day 순서. Day를 누르면 녹음을 듣는 창이 열린다.
-function newTable(L, nameOf){
-  const wd = s => "일월화수목금토"[new Date(s).getDay()], by = new Map();
-  L.slice().sort((a,b)=>new Date(a.submitted_at)-new Date(b.submitted_at) || a.day-b.day).forEach(t=>{
-    const m = by.get(t.student_id) || new Map(), [d] = fmt(t.submitted_at).split(" "), k = `${d} (${wd(t.submitted_at)})`;
-    m.set(k, (m.get(k)||[]).concat([t])); by.set(t.student_id, m); });
-  const rows = [...by].sort((a,b)=>(nameOf[a[0]]||"?").localeCompare(nameOf[b[0]]||"?","ko")).map(([sid,m])=>[...m].map(([d,ts],i)=>`<tr>
-    ${i ? "" : `<th scope="rowgroup" rowspan="${m.size}">${esc(nameOf[sid]||"?")}<small>${[...m.values()].flat().length}건</small></th>`}<td class="dt">${d}</td>
-    <td><div class="tq">${ts.sort((a,b)=>a.day-b.day).map(t=>`<button data-tday="${sid}|${t.day}">Day ${t.day}<small>${fmt(t.submitted_at).split(" ")[1]}</small></button>`).join("")}</div></td></tr>`).join("")).join("");
-  return `<div class="tqw"><table class="tqt"><thead><tr><th>학생</th><th>학습 날짜</th><th>Day (누르면 듣기)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-}
 function tRender(){
   const S = T.students.slice().sort((a,b)=>(a.name==="선생님체험")-(b.name==="선생님체험") || a.name.localeCompare(b.name,"ko"));
-  const newT = T.tests.filter(t=>t.status==="submitted"), nameOf = {}; T.students.forEach(s=>nameOf[s.id] = s.name);
   $("#app").innerHTML = `<header class="top">${brand("선생님 화면")}<div class="seg"><button id="tTry">학생 체험</button><button id="tClass">전자칠판 수업 화면</button><button id="tRef">새로 고침</button><button id="tOut">로그아웃</button></div></header>
-    <section class="tbox"><div class="row"><h2>확인할 녹음 ${newT.length}건</h2>${newT.length ? "" : `<span class="hint">새로 낸 녹음이 없어요.</span>`}</div>
-      ${newT.length ? newTable(newT, nameOf) : ""}</section>
     <section class="tbox"><div class="row"><h2>학생 ${S.length}명 학습 현황</h2><button class="link" id="tPins">${showPins ? "비번 가리기" : "비번 보기"}</button>
         <span style="margin-left:auto" class="row"><input class="field" id="tAddName" style="max-width:170px" maxlength="30" placeholder="학생 이름" aria-label="학생 이름">
         <input class="field" id="tAddPin" style="max-width:150px" maxlength="4" inputmode="numeric" placeholder="비번(비우면 자동)" aria-label="비밀번호 4자리"><button class="btn small" id="tAdd">학생 추가</button></span></div>
