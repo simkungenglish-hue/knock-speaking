@@ -304,6 +304,7 @@ body.cls .wrap{max-width:none}
 <div class="wrap" id="app"></div>
 <script src="pics.js"></script>
 <script src="learn.js"></script>
+<script src="talk-bank.js"></script>
 
 <script>
 const FN = "https://jqjkabyvnmsfapfemynh.supabase.co/functions/v1/nk";
@@ -422,6 +423,7 @@ function homeView(){
   $("#app").innerHTML = `<header class="top">${brand("스텔라의 심쿵영어 · 듣고, 따라 말하고, 바꿔 말해요")}
       <div class="seg"><span class="who">${esc(me)} 친구</span>${lsGet("nk-trial") ? `<button class="btn small" id="backT">선생님 화면으로</button>` : `<button class="link" id="out">다른 이름으로</button>`}</div></header>
     ${got>=TOTAL ? `<div class="done-all">병아리 30마리를 다 모았어요! 낙낙회화 끝!</div>` : ""}${msgBox()}
+    <p style="margin:0"><button class="btn" id="bankGo">🎲 문제은행 · 배운 문장 시험 보기</button></p>
     <section class="coop"><div class="coophead"><h2>병아리 울타리</h2><b>${got} / ${TOTAL}마리</b></div>
       <div class="slots">${Array.from({length:TOTAL},(_,k)=>{ const d=k+1, t=tests[d], on=days.includes(d), lock=on&&!dayOpen(d);
         return `<button class="slotb${t?" has":""}${lock?" lock":""}" data-day="${d}" ${on?"":"disabled"} aria-label="Day ${d}${t?" 병아리":lock?" 잠김":on?" 알":" 준비 중"}">${lock?LOCK:""}
@@ -573,7 +575,7 @@ function hatch(){
 
 /* ---------- 그리기·이동 ---------- */
 function render(){
-  if (Learn.on) return; // 새 학습을 하는 동안에는 화면을 바꾸지 않는다
+  if (Learn.on || (token && location.hash==="#bank") || location.hash==="#teacher-bank") return; // 새 학습을 하는 동안에는 화면을 바꾸지 않는다
   $("#app").className = "wrap";
   if (!token){ joinView(); return; }
   if (day==null){ homeView(); msgPop(); return; }
@@ -598,6 +600,7 @@ function route(){
   clearTimeout(repT); gReset(); document.body.classList.toggle("cls", h==="class");
   if (h==="teacher"){ freeMic(); stop(); day = null; D = null; teacherView(); return; }
   if (h==="class"){ classView(); return; }
+  if (h==="teacher-bank" || (h==="bank" && token)){ freeMic(); qStop(); stop(); day = null; D = null; h==="bank" ? bankView() : bankTeacher(); return; }
   const m = /^day-(\d+)$/.exec(h), d = m && +m[1];
   if (token && d && days.includes(d) && !dayOpen(d)){ dayWait(d); location.hash = ""; return; }
   if (token && d && days.includes(d)){ if (d!==day) openDay(d); else render(); }
@@ -612,6 +615,7 @@ document.addEventListener("click", e=>{
   if (q("#out")){ token = null; lsSet("nk-token",null); me = null; tests = {}; P = {heard:{},swap:{}}; location.hash = ""; render(); return; }
   if ((b=q("[data-day]")) && !b.disabled){ if (!dayOpen(+b.dataset.day)){ dayWait(+b.dataset.day); return; } location.hash = "day-"+b.dataset.day; return; }
   if (q("[data-home]")){ location.hash = ""; return; }
+  if (q("#bankGo")){ location.hash = "bank"; return; }
   if (b=q("[data-mode]")){ if (mr) return; const w = modeWait(b.dataset.mode); if (w){ toast(w); return; } qStop(); mode = b.dataset.mode; cur = 0; render(); return; }
   if (b=q("[data-rate]")){ rate = +b.dataset.rate; lsSet("nk-rate",String(rate)); render(); return; }
   if (!D) return;
@@ -631,12 +635,34 @@ document.addEventListener("click", e=>{
   if ((b=q("#submit")) && !b.disabled){ submitTest(); return; }
 });
 async function boot(){
-  if (location.hash==="#teacher" || location.hash==="#class"){ route(); return; }
+  if (["#teacher","#class","#teacher-bank"].includes(location.hash)){ route(); return; }
   if (!token){ if (tGet()) location.hash = "teacher"; else render(); return; } // 선생님이 로그인해 둔 기기는 바로 선생님 화면
   try{ const s = await api("state",{token}); me = s.name; P = Object.assign({heard:{},swap:{}}, s.progress); P.heard = P.heard||{}; P.swap = P.swap||{};
     tests = {}; s.tests.forEach(t=>tests[t.day] = t); days = s.days; route(); }
   catch(e){ if (e.status===401){ token = null; lsSet("nk-token",null); joinView("다시 들어와 주세요."); } else { $("#app").innerHTML = `<p class="hint">연결하지 못했어요. 인터넷을 확인하고 새로 고쳐 주세요.</p>`; } }
 }
+
+/* ---------- 문제은행 (학생 #bank · 선생님 #teacher-bank) ---------- */
+const bankName = d => "Day "+d;
+async function bankGet(U, load){
+  const A = {}, items = [];
+  for (let i=0;i<U.length;i+=6) (await Promise.all(U.slice(i,i+6).map(load))).forEach((c,j)=>{ const d = U[i+j]; A[d] = c.audio||{}; items.push(...TB.knock(d, c.rows)); });
+  return {items, all:items, audio:A};
+}
+function bankView(){
+  let A = {};
+  TB.student($("#app"), {name:bankName, units:trial() ? days.slice() : days.filter(d=>tests[d]), now:null, empty:"Day 하나를 끝까지 하고 녹음을 내면, 그 Day 문장으로 시험을 볼 수 있어요.",
+    get:async U => { const r = await bankGet(U, d=>dayData(d)); A = r.audio; return r; }, runs:()=>P.bank||[], save:r=>{ P.bank = [...(P.bank||[]), r].slice(-40); saveSoon(); },
+    say:id => { const [d,i,v] = id.split("-"), u = (A[d]||{})[akey(+i, v===undefined ? -1 : +v)]; stop(); if (!u){ toast("소리 파일을 찾지 못했어요."); return; } const a = new Audio(u); audio = a; a.playbackRate = rate; a.play().catch(()=>toast("「다시 듣기」를 눌러 주세요.")); },
+    back:()=>{ location.hash = ""; }, msg:toast});
+}
+async function bankTeacher(){
+  if (!(await jwt())){ location.hash = "teacher"; return; }
+  if (!T){ try{ T = await api("t_list",{jwt:await jwt()}); }catch(e){ location.hash = "teacher"; return; } }
+  if (location.hash!=="#teacher-bank") return;
+  TB.teacher($("#app"), {key:"nk-bank", title:"낙낙회화", name:bankName, units:T.days.slice().sort((a,b)=>a-b), get:U=>bankGet(U, async d=>bankDay[d] || (bankDay[d] = await api("t_day",{jwt:await jwt(),day:d}))), back:()=>{ location.hash = "teacher"; }, msg:toast});
+}
+const bankDay = {};
 
 /* ---------- 선생님 화면 (#teacher) ---------- */
 let T = null, tOpen = null, showPins = false;
@@ -675,16 +701,18 @@ function dayState(sid, d){
 const dsName = {"":"아직", part:"듣기 중", ready:"시험 볼 수 있음", submitted:"새로 제출", pass:"통과", retry:"다시 요청"};
 function tRender(){
   const S = T.students.slice().sort((a,b)=>(a.name==="선생님체험")-(b.name==="선생님체험") || a.name.localeCompare(b.name,"ko"));
-  $("#app").innerHTML = `<header class="top">${brand("선생님 화면")}<div class="seg"><button id="tTry">학생 체험</button><button id="tClass">전자칠판 수업 화면</button><button id="tRef">새로 고침</button><button id="tOut">로그아웃</button></div></header>
+  $("#app").innerHTML = `<header class="top">${brand("선생님 화면")}<div class="seg"><button id="tTry">학생 체험</button><button id="tBank">🎲 문제은행 인쇄</button><button id="tClass">전자칠판 수업 화면</button><button id="tRef">새로 고침</button><button id="tOut">로그아웃</button></div></header>
     <section class="tbox"><div class="row"><h2>학생 ${S.length}명 학습 현황</h2><button class="link" id="tPins">${showPins ? "비번 가리기" : "비번 보기"}</button>
         <span style="margin-left:auto" class="row"><input class="field" id="tAddName" style="max-width:170px" maxlength="30" placeholder="학생 이름" aria-label="학생 이름">
         <input class="field" id="tAddPin" style="max-width:150px" maxlength="4" inputmode="numeric" placeholder="비번(비우면 자동)" aria-label="비밀번호 4자리"><button class="btn small" id="tAdd">학생 추가</button></span></div>
       <div class="legend">${["part","ready","submitted","pass","retry",""].map(k=>`<span><i style="background:${{part:"var(--slot)",ready:"var(--play)",submitted:"#3B82C4",pass:"var(--ok)",retry:"var(--violet)","":"var(--bg)"}[k]};border:1px solid var(--line)"></i>${dsName[k]}</span>`).join("")}<span>· 칸을 누르면 듣기·통과·다시 요청·학습 지우기</span></div>
       ${S.length ? `<div class="tgrid">${S.map(s=>{
+        const bk = TB.summary(((T.progress.find(x=>x.student_id===s.id)||{}).data||{}).bank, bankName);
         const st = Array.from({length:TOTAL},(_,k)=>dayState(s.id,k+1)), cnt = k => st.filter(x=>x===k).length;
         return `<article class="tcard${cnt("submitted")?" new":""}"><h3>${esc(s.name)}<small>병아리 ${cnt("submitted")+cnt("pass")+cnt("retry")}/${TOTAL}</small></h3>
           <div class="meta"><span>통과 ${cnt("pass")}</span><span>새 제출 ${cnt("submitted")}</span><span>다시 요청 ${cnt("retry")}</span><span>비번 <b data-pinof="${s.id}">${showPins ? esc(s.pin) : "••••"}</b></span></div>
           <div class="dgrid">${st.map((x,k)=>`<button class="dc" data-s="${x}" data-tday="${s.id}|${k+1}" ${x?"":"disabled"} title="Day ${k+1} · ${dsName[x]}">${k+1}</button>`).join("")}</div>
+          ${bk.length ? `<p class="hint">🎲 문제은행<br>${bk.map(esc).join("<br>")}</p>` : ""}
           <div class="acts"><button class="btn small ghost" data-tpin="${s.id}">비번 바꾸기</button><button class="link" data-trm="${s.id}">학생 지우기</button></div></article>`; }).join("")}</div>`
         : `<p class="hint">아직 등록한 학생이 없어요. 위에서 이름을 넣고 「학생 추가」를 눌러요.</p>`}
       <p class="hint">학생은 이름과 비번 4자리로 들어와요. 잊어버리면 「비번 바꾸기」로 새로 정해 주세요. 올라와 있는 Day ${T.days.length}개.</p></section>`;
@@ -712,6 +740,7 @@ document.addEventListener("click", async e=>{
   const q = s => e.target.closest(s); let b;
   try{
     if (q("#tTry")){ const r = await api("t_try",{jwt:await jwt()}); if (token && !lsGet("nk-trial")) lsSet("nk-token-prev", token); token = r.token; lsSet("nk-token",token); lsSet("nk-trial","1"); location.hash = ""; await boot(); toast("학생 화면 체험이에요. 끝나면 오른쪽 위 「선생님 화면으로」를 눌러요."); }
+    else if (q("#tBank")){ location.hash = "teacher-bank"; }
     else if (q("#tClass")){ location.hash = "class"; }
     else if (q("#tPins")){ showPins = !showPins; tRender(); }
     else if (q("#tRef")){ await tLoad(); toast("새로 불러왔어요."); }
