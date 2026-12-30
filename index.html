@@ -423,7 +423,7 @@ function homeView(){
   $("#app").innerHTML = `<header class="top">${brand("스텔라의 심쿵영어 · 듣고, 따라 말하고, 바꿔 말해요")}
       <div class="seg"><span class="who">${esc(me)} 친구</span>${lsGet("nk-trial") ? `<button class="btn small" id="backT">선생님 화면으로</button>` : `<button class="link" id="out">다른 이름으로</button>`}</div></header>
     ${got>=TOTAL ? `<div class="done-all">병아리 30마리를 다 모았어요! 낙낙회화 끝!</div>` : ""}${msgBox()}
-    <p style="margin:0"><button class="btn" id="bankGo">🎲 문제은행 · 배운 문장 시험 보기</button></p>
+    ${trial() ? `<p style="margin:0"><button class="btn" id="bankGo">🎲 문제은행 (선생님만 보여요)</button></p>` : ""}
     <section class="coop"><div class="coophead"><h2>병아리 울타리</h2><b>${got} / ${TOTAL}마리</b></div>
       <div class="slots">${Array.from({length:TOTAL},(_,k)=>{ const d=k+1, t=tests[d], on=days.includes(d), lock=on&&!dayOpen(d);
         return `<button class="slotb${t?" has":""}${lock?" lock":""}" data-day="${d}" ${on?"":"disabled"} aria-label="Day ${d}${t?" 병아리":lock?" 잠김":on?" 알":" 준비 중"}">${lock?LOCK:""}
@@ -575,7 +575,7 @@ function hatch(){
 
 /* ---------- 그리기·이동 ---------- */
 function render(){
-  if (Learn.on || (token && location.hash==="#bank") || location.hash==="#teacher-bank") return; // 새 학습을 하는 동안에는 화면을 바꾸지 않는다
+  if (Learn.on || (token && trial() && location.hash==="#bank") || location.hash==="#teacher-bank") return; // 새 학습을 하는 동안에는 화면을 바꾸지 않는다
   $("#app").className = "wrap";
   if (!token){ joinView(); return; }
   if (day==null){ homeView(); msgPop(); return; }
@@ -600,7 +600,7 @@ function route(){
   clearTimeout(repT); gReset(); document.body.classList.toggle("cls", h==="class");
   if (h==="teacher"){ freeMic(); stop(); day = null; D = null; teacherView(); return; }
   if (h==="class"){ classView(); return; }
-  if (h==="teacher-bank" || (h==="bank" && token)){ freeMic(); qStop(); stop(); day = null; D = null; h==="bank" ? bankView() : bankTeacher(); return; }
+  if (h==="teacher-bank" || (h==="bank" && token && trial())){ freeMic(); qStop(); stop(); day = null; D = null; h==="bank" ? bankView() : bankTeacher(); return; }
   const m = /^day-(\d+)$/.exec(h), d = m && +m[1];
   if (token && d && days.includes(d) && !dayOpen(d)){ dayWait(d); location.hash = ""; return; }
   if (token && d && days.includes(d)){ if (d!==day) openDay(d); else render(); }
