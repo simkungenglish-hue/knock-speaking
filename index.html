@@ -317,7 +317,7 @@ const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null
 const lsSet = (k,v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} };
 function toast(m){ const t=document.createElement("div"); t.className="toast"; t.textContent=m; document.body.appendChild(t); setTimeout(()=>t.remove(),3200); }
 async function api(a, body){
-  const r = await fetch(FN,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY},body:JSON.stringify({a,...body})});
+  const r = await fetch(a==="t_login" ? FN.replace(/nk$/,"talk") : FN,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY},body:JSON.stringify({a,...body})});
   const j = await r.json().catch(()=>({error:"net"}));
   if (!r.ok) throw Object.assign(new Error(j.error||"error"),{status:r.status});
   return j;
@@ -369,20 +369,20 @@ document.addEventListener("click", async e=>{
 });
 if ("serviceWorker" in navigator) addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 
-/* ---------- 들어가기 (학생·선생님 함께: 4자리는 학생, 6자리는 선생님) ---------- */
+/* ---------- 들어가기 (학생·선생님 모두 숫자 4자리, 이름이 스텔라면 선생님) ---------- */
 function joinView(msg){
   $("#app").innerHTML = `<header class="top">${brand("스텔라의 심쿵영어")}</header>
   <form class="join" id="joinF"><h2>이름과 비밀번호를 써 주세요</h2>
     <label>이름<input id="jName" autocomplete="username" maxlength="30" required></label>
-    <label>비밀번호<input id="jPin" type="password" inputmode="numeric" pattern="[0-9]{4}|[0-9]{6}" title="학생은 숫자 4자리, 선생님은 숫자 6자리" autocomplete="current-password" maxlength="6" required></label>
+    <label>비밀번호<input id="jPin" type="password" inputmode="numeric" pattern="[0-9]{4}" title="숫자 4자리" autocomplete="current-password" maxlength="4" required></label>
     <p class="msg" id="jMsg">${esc(msg||"")}</p>
     <button class="btn" id="jGo">시작하기</button>
-    <p class="hint">학생은 숫자 4자리, 선생님은 숫자 6자리예요.<br>잊어버렸으면 선생님께 말해 주세요.</p></form>${instHtml()}`;
+    <p class="hint">비밀번호는 숫자 4자리예요.<br>잊어버렸으면 선생님께 말해 주세요.</p></form>${instHtml()}`;
   $("#joinF").addEventListener("submit", async e=>{
     e.preventDefault(); $("#jGo").disabled = true; $("#jMsg").textContent = "";
     const name = $("#jName").value, pin = $("#jPin").value;
     try{
-      if (pin.length===6){ tSave(await api("t_login",{name,pin})); if (/^#(teacher|class)$/.test(location.hash)) route(); else location.hash = "teacher"; return; }
+      if (/^\s*스텔라(\s*원장님)?\s*$/.test(name)){ tSave(await api("t_login",{name,pin})); if (/^#(teacher|class)$/.test(location.hash)) route(); else location.hash = "teacher"; return; }
       const r = await api("join",{name,pin}); token = r.token; lsSet("nk-token",token); lsSet("nk-trial",null);
       if (location.hash) history.replaceState(null,"",location.pathname); await boot(); }
     catch(err){ $("#jGo").disabled = false; $("#jMsg").textContent = err.status===429 ? "여러 번 틀렸어요. 10분 뒤에 다시 해 주세요." : err.message==="teacher" ? "이 계정은 낙낙회화 선생님으로 등록되어 있지 않아요." : err.status===401 ? "이름이나 비밀번호가 맞지 않아요." : "들어가지 못했어요. 잠시 뒤 다시 해 주세요."; }
